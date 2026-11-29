@@ -472,7 +472,8 @@ export class AdminService {
         };
     }
 
-    // Admin - Get Latest 5 Posts
+
+    // Admin - Get Latest 5 Posts with Complete Data
     async getLatestPosts() {
         // Fetch latest 5 posts
         const posts = await this.prisma.client.orm.public.Post
@@ -481,29 +482,132 @@ export class AdminService {
             .limit(5)
             .all();
 
-        // Get unique user IDs
+        if (posts.length === 0) {
+            return {
+                success: true,
+                message: 'Latest 5 posts fetched successfully',
+                totalPosts: 0,
+                data: [],
+            };
+        }
+
+        // Get unique post IDs and user IDs
+        const postIds = posts.map((post) => Number(post.id));
+
         const userIds = [
             ...new Set(posts.map((post) => Number(post.userId))),
         ];
 
-        // Fetch users
-        const users = userIds.length > 0
-            ? await this.prisma.client.orm.public.User
+        // Fetch all related data
+        const [
+            users,
+            userProfiles,
+            media,
+            postSkills,
+            reactions,
+            learningRecords,
+        ] = await Promise.all([
+            this.prisma.client.orm.public.User
                 .where((user) => user.id.in(userIds))
+                .all(),
+
+            this.prisma.client.orm.public.UserProfile
+                .where((profile) => profile.userId.in(userIds))
+                .all(),
+
+            this.prisma.client.orm.public.PostMedia
+                .where((item) => item.postId.in(postIds))
+                .orderBy((item) => item.position.asc())
+                .all(),
+
+            this.prisma.client.orm.public.PostSkill
+                .where((item) => item.postId.in(postIds))
+                .all(),
+
+            this.prisma.client.orm.public.PostReaction
+                .where((item) => item.postId.in(postIds))
+                .all(),
+
+            this.prisma.client.orm.public.PostLearning
+                .where((item) => item.postId.in(postIds))
+                .all(),
+        ]);
+
+        // Get all related skills
+        const skillIds = [
+            ...new Set(
+                postSkills.map((item) => Number(item.skillId)),
+            ),
+        ];
+
+        const skills = skillIds.length > 0
+            ? await this.prisma.client.orm.public.Skill
+                .where((skill) => skill.id.in(skillIds))
                 .all()
             : [];
 
-        // Prepare response
+        // Prepare complete post response
         const data = posts.map((post) => {
-            const user = users.find(
-                (item) => Number(item.id) === Number(post.userId),
+            const postId = Number(post.id);
+            const userId = Number(post.userId);
+
+            const postReactions = reactions.filter(
+                (item) => Number(item.postId) === postId,
+            );
+
+            const postLearningRecords = learningRecords.filter(
+                (item) => Number(item.postId) === postId,
             );
 
             return {
-                content: post.caption,
-                userName: user?.name ?? null,
-                createdAt: post.createdAt,
-                moderationStatus: post.moderation_status,
+                ...post,
+
+                user: {
+                    name: users.find(
+                        (user) => Number(user.id) === userId,
+                    )?.name ?? null,
+
+                    avatarUrl: userProfiles.find(
+                        (profile) =>
+                            Number(profile.userId) === userId,
+                    )?.avatarUrl ?? null,
+                },
+
+                media: media.filter(
+                    (item) => Number(item.postId) === postId,
+                ),
+
+                skills: postSkills
+                    .filter(
+                        (item) => Number(item.postId) === postId,
+                    )
+                    .map((postSkill) => {
+                        const skill = skills.find(
+                            (item) =>
+                                Number(item.id) ===
+                                Number(postSkill.skillId),
+                        );
+
+                        return skill
+                            ? {
+                                skillId: Number(skill.id),
+                                skillName: String(skill.name),
+                            }
+                            : null;
+                    })
+                    .filter((skill) => skill !== null),
+
+                reactionCounts: {
+                    APPRECIATE: postReactions.filter(
+                        (item) => item.reactionType === 'APPRECIATE',
+                    ).length,
+
+                    HELPFUL: postReactions.filter(
+                        (item) => item.reactionType === 'HELPFUL',
+                    ).length,
+                },
+
+                learningCount: postLearningRecords.length,
             };
         });
 
@@ -514,5 +618,6 @@ export class AdminService {
             data,
         };
     }
+
 
 }

@@ -36,11 +36,11 @@ export class AuthService {
       userAgent?: string;
     },
   ) {
-    const loggedInAt = new Date();
+    const loggedInAt = Temporal.Now.instant();
 
-    const expiresAt = new Date(
-      loggedInAt.getTime() + 60 * 60 * 1000,
-    );
+    const expiresAt = loggedInAt.add({
+      hours: 1,
+    });
 
     await this.prisma.client.orm.public.UserLoginSession.create({
       userId,
