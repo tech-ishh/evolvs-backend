@@ -102,6 +102,7 @@ export class AdminService {
         };
     }
 
+
     async getAllUsers(page = 1, limit = 100) {
         // Validate pagination
         page = Number(page);
@@ -120,11 +121,11 @@ export class AdminService {
 
         const offset = (page - 1) * limit;
 
-        // Total users count directly from database
+        // Total users count
         const allUsers = await this.prisma.client.orm.public.User.all();
         const total = allUsers.length;
 
-        // Fetch only current page users from database
+        // Fetch only current page users
         const users = await this.prisma.client.orm.public.User
             .orderBy((user) => user.createdAt.desc())
             .limit(limit)
@@ -133,8 +134,8 @@ export class AdminService {
 
         const userIds = users.map((user) => user.id);
 
-        // Fetch related data only for current page users
-        const [profiles, identities] = await Promise.all([
+        // Fetch related data for current page users
+        const [profiles, identities, loginSessions] = await Promise.all([
             userIds.length > 0
                 ? this.prisma.client.orm.public.UserProfile
                     .where((profile) => profile.userId.in(userIds))
@@ -146,14 +147,23 @@ export class AdminService {
                     .where((identity) => identity.userId.in(userIds))
                     .all()
                 : [],
+
+            userIds.length > 0
+                ? this.prisma.client.orm.public.UserLoginSession
+                    .where((session) => session.userId.in(userIds))
+                    .orderBy((session) => session.loggedInAt.desc())
+                    .all()
+                : [],
         ]);
 
+        // Get identity type IDs
         const identityTypeIds = [
             ...new Set(
                 identities.map((identity) => identity.identityTypeId),
             ),
         ];
 
+        // Fetch identity types
         const identityTypes = identityTypeIds.length > 0
             ? await this.prisma.client.orm.public.IdentityType
                 .where((type) => type.id.in(identityTypeIds))
@@ -174,11 +184,15 @@ export class AdminService {
                 .map((identity) =>
                     identityTypes.find(
                         (type) =>
-                            Number(type.id) ===
-                            Number(identity.identityTypeId),
+                            Number(type.id) === Number(identity.identityTypeId),
                     )?.name ?? null,
                 )
                 .filter(Boolean);
+
+            // Get latest login session
+            const latestSession = loginSessions.find(
+                (session) => Number(session.userId) === Number(user.id),
+            );
 
             return {
                 userId: Number(user.id),
@@ -187,6 +201,8 @@ export class AdminService {
                 identity: identityNames,
                 createdAt: user.createdAt,
                 country: profile?.countryCode ?? null,
+
+                sessionStatus: latestSession?.status ?? null,
             };
         });
 
@@ -206,6 +222,7 @@ export class AdminService {
             data,
         };
     }
+
 
 
     // Get All Posts for Admin Panel
@@ -450,6 +467,7 @@ export class AdminService {
         };
     }
 
+
     // Admin - Get Latest 5 Registered Users
     async getLatestUsers() {
         // Fetch latest 5 registered users
@@ -459,16 +477,44 @@ export class AdminService {
             .limit(5)
             .all();
 
+        if (users.length === 0) {
+            return {
+                success: true,
+                message: 'Latest 5 users fetched successfully',
+                totalUsers: 0,
+                data: [],
+            };
+        }
+
+        const userIds = users.map((user) => Number(user.id));
+
+        // Fetch login sessions of these 5 users
+        const loginSessions = await this.prisma.client.orm.public.UserLoginSession
+            .where((session) => session.userId.in(userIds))
+            .orderBy((session) => session.loggedInAt.desc())
+            .all();
+
         return {
             success: true,
             message: 'Latest 5 users fetched successfully',
             totalUsers: users.length,
-            data: users.map((user) => ({
-                userId: Number(user.id),
-                name: user.name,
-                email: user.email,
-                createdAt: user.createdAt,
-            })),
+
+            data: users.map((user) => {
+                // Get latest login session of each user
+                const latestSession = loginSessions.find(
+                    (session) =>
+                        Number(session.userId) === Number(user.id),
+                );
+
+                return {
+                    userId: Number(user.id),
+                    name: user.name,
+                    email: user.email,
+                    createdAt: user.createdAt,
+
+                    sessionStatus: latestSession?.status ?? null,
+                };
+            }),
         };
     }
 
