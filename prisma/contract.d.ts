@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'96066301de4912fc6c061a1c4cdcd682c99e103cd4d91ed4f0f167118f0ea810'>;
+  StorageHashBase<'ab2c5bcacf2889e0ce7edad5f1afb2b68bec1df84d6c72fd42c9bc9042924861'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -437,6 +437,19 @@ export type FieldOutputTypes = {
       readonly isPrimary: CodecTypes['pg/bool@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
     };
+    readonly UserLoginSession: {
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly ipAddress: CodecTypes['pg/text@1']['output'] | null;
+      readonly loggedInAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly loginMethod: 'PASSWORD' | 'EMAIL_OTP' | 'GOOGLE';
+      readonly revokedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly status: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly userAgent: CodecTypes['pg/text@1']['output'] | null;
+      readonly userId: CodecTypes['pg/int4@1']['output'];
+    };
     readonly UserPostExploration: {
       readonly contentType: 'VIDEO' | 'TEXT' | 'IMAGE' | 'LONG_FORM';
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -681,6 +694,19 @@ export type FieldInputTypes = {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly identityTypeId: CodecTypes['pg/int4@1']['input'];
       readonly isPrimary: CodecTypes['pg/bool@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
+    };
+    readonly UserLoginSession: {
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly ipAddress: CodecTypes['pg/text@1']['input'] | null;
+      readonly loggedInAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly loginMethod: 'PASSWORD' | 'EMAIL_OTP' | 'GOOGLE';
+      readonly revokedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly status: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly userAgent: CodecTypes['pg/text@1']['input'] | null;
       readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly UserPostExploration: {
@@ -929,6 +955,19 @@ export type StorageColumnTypes = {
       readonly isPrimary: CodecTypes['pg/bool@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
     };
+    readonly UserLoginSession: {
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly ipAddress: CodecTypes['pg/text@1']['output'] | null;
+      readonly loggedInAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly loginMethod: 'PASSWORD' | 'EMAIL_OTP' | 'GOOGLE';
+      readonly revokedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly status: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly userAgent: CodecTypes['pg/text@1']['output'] | null;
+      readonly userId: CodecTypes['pg/int4@1']['output'];
+    };
     readonly UserPostExploration: {
       readonly contentType: 'VIDEO' | 'TEXT' | 'IMAGE' | 'LONG_FORM';
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -1173,6 +1212,19 @@ export type StorageColumnInputTypes = {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly identityTypeId: CodecTypes['pg/int4@1']['input'];
       readonly isPrimary: CodecTypes['pg/bool@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
+    };
+    readonly UserLoginSession: {
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly ipAddress: CodecTypes['pg/text@1']['input'] | null;
+      readonly loggedInAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly loginMethod: 'PASSWORD' | 'EMAIL_OTP' | 'GOOGLE';
+      readonly revokedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly status: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly userAgent: CodecTypes['pg/text@1']['input'] | null;
       readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly UserPostExploration: {
@@ -1475,6 +1527,7 @@ export namespace Models {
     conversationsAsParticipant: public_ConversationParticipant[];
     curiosities: public_UserCuriosity[];
     identities: public_UserIdentity[];
+    loginSessions: public_UserLoginSession[];
     postExplorations: public_UserPostExploration[];
     postLearning: public_PostLearning[];
     postReactions: public_PostReaction[];
@@ -1491,6 +1544,7 @@ export namespace Models {
       | 'conversationsAsParticipant'
       | 'curiosities'
       | 'identities'
+      | 'loginSessions'
       | 'postExplorations'
       | 'postLearning'
       | 'postReactions'
@@ -1520,6 +1574,21 @@ export namespace Models {
     identityType: public_IdentityType;
     user: public_User;
     readonly [RelationKeys]?: 'identityType' | 'user';
+  };
+  export type public_UserLoginSession = {
+    createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    expiresAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    id: CodecTypes['pg/int4@1']['output'];
+    ipAddress: CodecTypes['pg/text@1']['output'] | null;
+    loggedInAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    loginMethod: 'PASSWORD' | 'EMAIL_OTP' | 'GOOGLE';
+    revokedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+    status: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
+    updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    userAgent: CodecTypes['pg/text@1']['output'] | null;
+    userId: CodecTypes['pg/int4@1']['output'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
   };
   export type public_UserPostExploration = {
     contentType: 'VIDEO' | 'TEXT' | 'IMAGE' | 'LONG_FORM';
@@ -1613,6 +1682,7 @@ export declare const models: {
     User: Models.public_User;
     UserCuriosity: Models.public_UserCuriosity;
     UserIdentity: Models.public_UserIdentity;
+    UserLoginSession: Models.public_UserLoginSession;
     UserPostExploration: Models.public_UserPostExploration;
     UserProfile: Models.public_UserProfile;
     UserSkill: Models.public_UserSkill;
@@ -3239,6 +3309,118 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly UserLoginSession: {
+              columns: {
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly expiresAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                };
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly ipAddress: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly loggedInAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly loginMethod: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly revokedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: true;
+                };
+                readonly status: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'ACTIVE'>;
+                  };
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly userAgent: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly userId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'UserLoginSession_expiresAt_idx_6b6b8c10';
+                  readonly prefix: 'UserLoginSession_expiresAt_idx';
+                  readonly columns: readonly ['expiresAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'UserLoginSession_loggedInAt_idx_e478060e';
+                  readonly prefix: 'UserLoginSession_loggedInAt_idx';
+                  readonly columns: readonly ['loggedInAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'UserLoginSession_status_idx_e98638ab';
+                  readonly prefix: 'UserLoginSession_status_idx';
+                  readonly columns: readonly ['status'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'UserLoginSession_userId_idx_a489d58a';
+                  readonly prefix: 'UserLoginSession_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UserLoginSession';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly UserPostExploration: {
               columns: {
                 readonly contentType: {
@@ -3749,6 +3931,10 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['VIDEO', 'TEXT', 'IMAGE', 'LONG_FORM'];
             };
+            readonly LoginMethod: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['PASSWORD', 'EMAIL_OTP', 'GOOGLE'];
+            };
             readonly MediaType: {
               readonly kind: 'valueSet';
               readonly values: readonly ['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT'];
@@ -3786,6 +3972,10 @@ type ContractBase = Omit<
             readonly PostVisibility: {
               readonly kind: 'valueSet';
               readonly values: readonly ['PUBLIC', 'CONNECTIONS', 'PRIVATE'];
+            };
+            readonly SessionStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['ACTIVE', 'EXPIRED', 'REVOKED'];
             };
             readonly SkillRelationshipType: {
               readonly kind: 'valueSet';
@@ -3859,6 +4049,10 @@ type ContractBase = Omit<
     readonly UserIdentity: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'UserIdentity';
+    };
+    readonly UserLoginSession: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'UserLoginSession';
     };
     readonly UserPostExploration: {
       readonly namespace: 'public' & NamespaceId;
@@ -5278,6 +5472,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
+              readonly loginSessions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserLoginSession';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly postExplorations: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -5515,6 +5720,97 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly identityTypeId: { readonly column: 'identityTypeId' };
                 readonly isPrimary: { readonly column: 'isPrimary' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly UserLoginSession: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly ipAddress: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly loggedInAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly loginMethod: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly revokedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly userAgent: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'UserLoginSession';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly id: { readonly column: 'id' };
+                readonly ipAddress: { readonly column: 'ipAddress' };
+                readonly loggedInAt: { readonly column: 'loggedInAt' };
+                readonly loginMethod: { readonly column: 'loginMethod' };
+                readonly revokedAt: { readonly column: 'revokedAt' };
+                readonly status: { readonly column: 'status' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly userAgent: { readonly column: 'userAgent' };
                 readonly userId: { readonly column: 'userId' };
               };
             };
@@ -5947,6 +6243,14 @@ type ContractBase = Omit<
               { readonly name: 'LONG_FORM'; readonly value: 'LONG_FORM' },
             ];
           };
+          readonly LoginMethod: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PASSWORD'; readonly value: 'PASSWORD' },
+              { readonly name: 'EMAIL_OTP'; readonly value: 'EMAIL_OTP' },
+              { readonly name: 'GOOGLE'; readonly value: 'GOOGLE' },
+            ];
+          };
           readonly MediaType: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -6015,6 +6319,14 @@ type ContractBase = Omit<
               { readonly name: 'PUBLIC'; readonly value: 'PUBLIC' },
               { readonly name: 'CONNECTIONS'; readonly value: 'CONNECTIONS' },
               { readonly name: 'PRIVATE'; readonly value: 'PRIVATE' },
+            ];
+          };
+          readonly SessionStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'ACTIVE'; readonly value: 'ACTIVE' },
+              { readonly name: 'EXPIRED'; readonly value: 'EXPIRED' },
+              { readonly name: 'REVOKED'; readonly value: 'REVOKED' },
             ];
           };
           readonly SkillRelationshipType: {

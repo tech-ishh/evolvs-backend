@@ -40,10 +40,15 @@ export class AuthController {
     return this.authService.register(registerDto);
   }
 
-  // LOGIN
   @Post('login')
-  login(@Body() loginDto: LoginDto) {
-    return this.authService.login(loginDto);
+  login(
+    @Body() loginDto: LoginDto,
+    @Req() req: Request,
+  ) {
+    return this.authService.login(loginDto, {
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
   }
 
   // SEND EMAIL OTP
@@ -62,9 +67,14 @@ export class AuthController {
   @Post('email-otp/verify')
   verifyEmailOtp(
     @Body() verifyEmailOtpDto: VerifyEmailOtpDto,
+    @Req() req: Request,
   ) {
     return this.authService.verifyEmailOtp(
       verifyEmailOtpDto,
+      {
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+      },
     );
   }
 
@@ -168,6 +178,10 @@ export class AuthController {
       const result = await this.authService.googleLogin(
         googleUser,
         mode === 'signup' ? 'signup' : 'login',
+        {
+          ipAddress: req.ip,
+          userAgent: req.headers['user-agent'],
+        },
       );
 
       const target = new URL('/login', frontendUrl);

@@ -28,6 +28,31 @@ export class AuthService {
     private readonly emailService: EmailService,
   ) { }
 
+  private async createLoginSession(
+    userId: number,
+    loginMethod: 'PASSWORD' | 'EMAIL_OTP' | 'GOOGLE',
+    metadata: {
+      ipAddress?: string;
+      userAgent?: string;
+    },
+  ) {
+    const loggedInAt = new Date();
+
+    const expiresAt = new Date(
+      loggedInAt.getTime() + 60 * 60 * 1000,
+    );
+
+    await this.prisma.client.orm.public.UserLoginSession.create({
+      userId,
+      loginMethod,
+      status: 'ACTIVE',
+      loggedInAt,
+      expiresAt,
+      ipAddress: metadata.ipAddress,
+      userAgent: metadata.userAgent,
+    });
+  }
+
   // =====================================================
   // OTP HELPERS
   // =====================================================
@@ -293,6 +318,10 @@ export class AuthService {
 
   async verifyEmailOtp(
     verifyEmailOtpDto: VerifyEmailOtpDto,
+    metadata: {
+      ipAddress?: string;
+      userAgent?: string;
+    },
   ) {
     const normalizedEmail =
       verifyEmailOtpDto.email.trim().toLowerCase();
@@ -350,6 +379,12 @@ export class AuthService {
       role: user.role,
     });
 
+    await this.createLoginSession(
+      Number(user.id),
+      'EMAIL_OTP',
+      metadata,
+    );
+
     return {
       success: true,
       message: 'Email OTP verification successful',
@@ -367,7 +402,13 @@ export class AuthService {
   // LOGIN WITH EMAIL AND PASSWORD
   // =====================================================
 
-  async login(loginDto: LoginDto) {
+  async login(
+    loginDto: LoginDto,
+    metadata: {
+      ipAddress?: string;
+      userAgent?: string;
+    },
+  ) {
     const normalizedEmail =
       loginDto.email.trim().toLowerCase();
 
@@ -399,6 +440,12 @@ export class AuthService {
       role: user.role,
     });
 
+    await this.createLoginSession(
+      Number(user.id),
+      'PASSWORD',
+      metadata,
+    );
+
     return {
       message: 'Login successful',
       data: {
@@ -422,6 +469,10 @@ export class AuthService {
       picture?: string;
     },
     mode: 'login' | 'signup' = 'login',
+    metadata: {
+      ipAddress?: string;
+      userAgent?: string;
+    },
   ) {
     const normalizedEmail =
       googleUser.email?.trim().toLowerCase();
@@ -490,6 +541,14 @@ export class AuthService {
       email: user.email,
       role: user.role,
     });
+
+    if (mode === 'login') {
+      await this.createLoginSession(
+        Number(user.id),
+        'GOOGLE',
+        metadata,
+      );
+    }
 
     return {
       success: true,

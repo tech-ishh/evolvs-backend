@@ -112,6 +112,7 @@ model User {
   postExplorations           UserPostExploration[]
   skillPoints                UserSkillPoint[]
   apiLogs                    ApiLog[]
+  loginSessions              UserLoginSession[]
 }
 
 // ========================================
@@ -123,6 +124,42 @@ model EmailOtp {
   otp       String
   expiresAt DateTime
   createdAt DateTime @default(now())
+}
+
+enum LoginMethod {
+  PASSWORD
+  EMAIL_OTP
+  GOOGLE
+}
+
+enum SessionStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+model UserLoginSession {
+  id          Int           @id @default(autoincrement())
+  userId      Int
+  loginMethod LoginMethod
+  status      SessionStatus @default(ACTIVE)
+
+  loggedInAt  DateTime      @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+
+  ipAddress   String?
+  userAgent   String?
+
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @default(now())
+
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([expiresAt])
+  @@index([loggedInAt])
 }
 
 // ========================================

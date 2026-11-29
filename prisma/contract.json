@@ -88,6 +88,10 @@
       "model": "UserIdentity",
       "namespace": "public"
     },
+    "UserLoginSession": {
+      "model": "UserLoginSession",
+      "namespace": "public"
+    },
     "UserPostExploration": {
       "model": "UserPostExploration",
       "namespace": "public"
@@ -178,6 +182,23 @@
               {
                 "name": "LONG_FORM",
                 "value": "LONG_FORM"
+              }
+            ]
+          },
+          "LoginMethod": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PASSWORD",
+                "value": "PASSWORD"
+              },
+              {
+                "name": "EMAIL_OTP",
+                "value": "EMAIL_OTP"
+              },
+              {
+                "name": "GOOGLE",
+                "value": "GOOGLE"
               }
             ]
           },
@@ -338,6 +359,23 @@
               {
                 "name": "PRIVATE",
                 "value": "PRIVATE"
+              }
+            ]
+          },
+          "SessionStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "ACTIVE",
+                "value": "ACTIVE"
+              },
+              {
+                "name": "EXPIRED",
+                "value": "EXPIRED"
+              },
+              {
+                "name": "REVOKED",
+                "value": "REVOKED"
               }
             ]
           },
@@ -2593,6 +2631,21 @@
                   "namespace": "public"
                 }
               },
+              "loginSessions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "UserLoginSession",
+                  "namespace": "public"
+                }
+              },
               "postExplorations": {
                 "cardinality": "1:N",
                 "on": {
@@ -2952,6 +3005,156 @@
               },
               "namespaceId": "public",
               "table": "UserIdentity"
+            }
+          },
+          "UserLoginSession": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "expiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "ipAddress": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "loggedInAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "loginMethod": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "LoginMethod",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "revokedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "SessionStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "userAgent": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "ipAddress": {
+                  "column": "ipAddress"
+                },
+                "loggedInAt": {
+                  "column": "loggedInAt"
+                },
+                "loginMethod": {
+                  "column": "loginMethod"
+                },
+                "revokedAt": {
+                  "column": "revokedAt"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "userAgent": {
+                  "column": "userAgent"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "UserLoginSession"
             }
           },
           "UserPostExploration": {
@@ -5838,6 +6041,168 @@
                 }
               ]
             },
+            "UserLoginSession": {
+              "checks": [
+                {
+                  "expression": "\"loginMethod\" IN ('PASSWORD', 'EMAIL_OTP', 'GOOGLE')",
+                  "name": "UserLoginSession_loginMethod_check_5e1cf282",
+                  "prefix": "UserLoginSession_loginMethod_check"
+                },
+                {
+                  "expression": "\"status\" IN ('ACTIVE', 'EXPIRED', 'REVOKED')",
+                  "name": "UserLoginSession_status_check_4a183461",
+                  "prefix": "UserLoginSession_status_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "ipAddress": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "loggedInAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "loginMethod": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "LoginMethod",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "revokedAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "ACTIVE"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "SessionStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "userAgent": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UserLoginSession"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "expiresAt"
+                  ],
+                  "name": "UserLoginSession_expiresAt_idx_6b6b8c10",
+                  "prefix": "UserLoginSession_expiresAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "loggedInAt"
+                  ],
+                  "name": "UserLoginSession_loggedInAt_idx_e478060e",
+                  "prefix": "UserLoginSession_loggedInAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "status"
+                  ],
+                  "name": "UserLoginSession_status_idx_e98638ab",
+                  "prefix": "UserLoginSession_status_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "UserLoginSession_userId_idx_a489d58a",
+                  "prefix": "UserLoginSession_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "UserPostExploration": {
               "checks": [
                 {
@@ -6567,6 +6932,14 @@
                 "LONG_FORM"
               ]
             },
+            "LoginMethod": {
+              "kind": "valueSet",
+              "values": [
+                "PASSWORD",
+                "EMAIL_OTP",
+                "GOOGLE"
+              ]
+            },
             "MediaType": {
               "kind": "valueSet",
               "values": [
@@ -6637,6 +7010,14 @@
                 "PRIVATE"
               ]
             },
+            "SessionStatus": {
+              "kind": "valueSet",
+              "values": [
+                "ACTIVE",
+                "EXPIRED",
+                "REVOKED"
+              ]
+            },
             "SkillRelationshipType": {
               "kind": "valueSet",
               "values": [
@@ -6660,7 +7041,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "96066301de4912fc6c061a1c4cdcd682c99e103cd4d91ed4f0f167118f0ea810"
+    "storageHash": "ab2c5bcacf2889e0ce7edad5f1afb2b68bec1df84d6c72fd42c9bc9042924861"
   },
   "capabilities": {
     "postgres": {
