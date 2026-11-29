@@ -33,6 +33,12 @@ export class AdminController {
         return this.adminService.getDashboardSummary();
     }
 
+    // Admin - Reaction Summary API
+    @Get('dashboard/reaction-summary')
+    async getReactionSummary() {
+        return this.adminService.getReactionSummary();
+    }
+
 
     // Admin - Get All Users API
     @Get('users')
@@ -57,6 +63,30 @@ export class AdminController {
             page ? Number(page) : 1,
             limit ? Number(limit) : 100,
         );
+    }
+
+    // Admin - Skill Post Summary API
+    @Get('dashboard/skill-post-summary')
+    async getSkillPostSummary() {
+        return this.adminService.getSkillPostSummary();
+    }
+
+    // Admin - Identity Wise User Summary API
+    @Get('dashboard/identity-user-summary')
+    async getIdentityUserSummary() {
+        return this.adminService.getIdentityUserSummary();
+    }
+
+    // Admin - Latest 5 Registered Users API
+    @Get('users/latest')
+    async getLatestUsers() {
+        return this.adminService.getLatestUsers();
+    }
+
+    // Admin - Latest 5 Created Posts API
+    @Get('posts/latest')
+    async getLatestPosts() {
+        return this.adminService.getLatestPosts();
     }
 
 }

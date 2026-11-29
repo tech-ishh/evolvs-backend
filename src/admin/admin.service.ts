@@ -70,6 +70,37 @@ export class AdminService {
     }
 
 
+    async getReactionSummary() {
+        const [reactions, learningRecords] = await Promise.all([
+            this.prisma.client.orm.public.PostReaction
+                .where({})
+                .all(),
+
+            this.prisma.client.orm.public.PostLearning
+                .where({})
+                .all(),
+        ]);
+
+        const totalAppreciate = reactions.filter(
+            (item) => item.reactionType === 'APPRECIATE',
+        ).length;
+
+        const totalHelpful = reactions.filter(
+            (item) => item.reactionType === 'HELPFUL',
+        ).length;
+
+        const totalLearned = learningRecords.length;
+
+        return {
+            success: true,
+            message: 'Reaction summary fetched successfully',
+            data: {
+                totalAppreciate,
+                totalHelpful,
+                totalLearned,
+            },
+        };
+    }
 
     async getAllUsers(page = 1, limit = 100) {
         // Validate pagination
@@ -340,5 +371,148 @@ export class AdminService {
         };
     }
 
+    // Admin - Skill Wise Post Summary
+    async getSkillPostSummary() {
+        // Fetch all skills and post-skill relations
+        const [skills, postSkills] = await Promise.all([
+            this.prisma.client.orm.public.Skill
+                .where({})
+                .all(),
+
+            this.prisma.client.orm.public.PostSkill
+                .where({})
+                .all(),
+        ]);
+
+        // Count posts for each skill
+        const data = skills
+            .map((skill) => {
+                const totalPosts = postSkills.filter(
+                    (postSkill) =>
+                        Number(postSkill.skillId) === Number(skill.id),
+                ).length;
+
+                return {
+                    skillId: Number(skill.id),
+                    skillName: skill.name,
+                    totalPosts,
+                };
+            })
+
+            // Remove skills that have zero posts
+            .filter((skill) => skill.totalPosts > 0);
+
+        return {
+            success: true,
+            message: 'Skill post summary fetched successfully',
+            totalSkills: data.length,
+            data,
+        };
+    }
+
+    // Admin - Identity Wise User Summary
+    async getIdentityUserSummary() {
+        // Fetch all identity types and user identity records
+        const [identityTypes, userIdentities] = await Promise.all([
+            this.prisma.client.orm.public.IdentityType
+                .where({})
+                .all(),
+
+            this.prisma.client.orm.public.UserIdentity
+                .where({})
+                .all(),
+        ]);
+
+        // Count users for each identity
+        const data = identityTypes
+            .map((identity) => {
+                const totalUsers = userIdentities.filter(
+                    (userIdentity) =>
+                        Number(userIdentity.identityTypeId) ===
+                        Number(identity.id),
+                ).length;
+
+                return {
+                    identityId: Number(identity.id),
+                    identityName: identity.name,
+                    totalUsers,
+                };
+            })
+
+            // Remove identities with zero users
+            .filter((identity) => identity.totalUsers > 0);
+
+        return {
+            success: true,
+            message: 'Identity user summary fetched successfully',
+            totalIdentities: data.length,
+            data,
+        };
+    }
+
+    // Admin - Get Latest 5 Registered Users
+    async getLatestUsers() {
+        // Fetch latest 5 registered users
+        const users = await this.prisma.client.orm.public.User
+            .where({})
+            .orderBy((user) => user.createdAt.desc())
+            .limit(5)
+            .all();
+
+        return {
+            success: true,
+            message: 'Latest 5 users fetched successfully',
+            totalUsers: users.length,
+            data: users.map((user) => ({
+                userId: Number(user.id),
+                name: user.name,
+                email: user.email,
+                createdAt: user.createdAt,
+            })),
+        };
+    }
+
+    // Admin - Get Latest 5 Posts
+    async getLatestPosts() {
+        // Fetch latest 5 posts
+        const posts = await this.prisma.client.orm.public.Post
+            .where({})
+            .orderBy((post) => post.createdAt.desc())
+            .limit(5)
+            .all();
+
+        // Get unique user IDs
+        const userIds = [
+            ...new Set(posts.map((post) => Number(post.userId))),
+        ];
+
+        // Fetch users
+        const users = userIds.length > 0
+            ? await this.prisma.client.orm.public.User
+                .where((user) => user.id.in(userIds))
+                .all()
+            : [];
+
+        // Prepare response
+        const data = posts.map((post) => {
+            const user = users.find(
+                (item) => Number(item.id) === Number(post.userId),
+            );
+
+            return {
+                content: post.caption,
+                userName: user?.name ?? null,
+                createdAt: post.createdAt,
+                moderationStatus: post.moderation_status,
+            };
+        });
+
+        return {
+            success: true,
+            message: 'Latest 5 posts fetched successfully',
+            totalPosts: data.length,
+            data,
+        };
+    }
 
 }
