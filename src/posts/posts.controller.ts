@@ -620,4 +620,14 @@ export class PostsController {
         return this.postsService.getRecentlyLearnedPosts(userId);
     }
 
+    // =====================================
+    // GET TRENDING POSTS
+    // =====================================
+
+    @Get('trending')
+    @UseGuards(JwtAuthGuard)
+    async getTrendingPosts() {
+        return this.postsService.getTrendingPosts();
+    }
+
 }

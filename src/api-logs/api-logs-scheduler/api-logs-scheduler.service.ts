@@ -16,10 +16,13 @@ import { ExcelExportService } from '../excel-export/excel-export.service';
 export class ApiLogsSchedulerService {
     private readonly logger = new Logger(ApiLogsSchedulerService.name);
 
+    private isErrorCheckRunning = false;
+
     constructor(
         private readonly apiLogsService: ApiLogsService,
         private readonly excelExportService: ExcelExportService,
     ) { }
+
 
     @Cron(CronExpression.EVERY_30_MINUTES, {
         timeZone: 'Asia/Kolkata',

@@ -8,10 +8,11 @@ import { ApiLoggingInterceptor } from './interceptors/api-logging/api-logging.in
 import { ExcelExportService } from './excel-export/excel-export.service';
 import { ApiLogsSchedulerService } from './api-logs-scheduler/api-logs-scheduler.service';
 import { ApiLogsController } from './api-logs.controller';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, NotificationsModule,],
 
   controllers: [
     ApiLogsController,

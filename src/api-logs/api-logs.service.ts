@@ -5,9 +5,25 @@ import { ApiLogExportRow } from './excel-export/excel-export.service';
 
 @Injectable()
 export class ApiLogsService {
+
+    private latestErrorNotifications: any[] = [];
+
     constructor(
         private readonly prisma: PrismaService,
+
     ) { }
+
+    async getErrorNotifications() {
+        const notifications = [...this.latestErrorNotifications];
+
+        this.latestErrorNotifications = [];
+
+        return {
+            success: true,
+            total: notifications.length,
+            data: notifications,
+        };
+    }
 
     async createLog(data: {
         userId?: number | null;
@@ -16,13 +32,48 @@ export class ApiLogsService {
         statusCode: number;
         executionTime: number;
     }) {
-        return this.prisma.client.orm.public.ApiLog.create({
+        const log = await this.prisma.client.orm.public.ApiLog.create({
             userId: data.userId ?? null,
             method: data.method,
             endpoint: data.endpoint,
             statusCode: data.statusCode,
             executionTime: data.executionTime,
         });
+
+        if (Number(log.statusCode) >= 400) {
+            this.latestErrorNotifications.push({
+                id: Number(log.id),
+                title: `API Error ${log.statusCode}`,
+                message: `${log.method} ${log.endpoint} returned status ${log.statusCode}`,
+                method: log.method,
+                endpoint: log.endpoint,
+                statusCode: Number(log.statusCode),
+                createdAt: log.createdAt,
+            });
+        }
+
+        return {
+            success: true,
+            log: {
+                id: Number(log.id),
+                method: log.method,
+                endpoint: log.endpoint,
+                statusCode: Number(log.statusCode),
+                executionTime: Number(log.executionTime),
+                createdAt: log.createdAt,
+            },
+            notification: Number(log.statusCode) >= 400
+                ? {
+                    id: Number(log.id),
+                    title: `API Error ${log.statusCode}`,
+                    message: `${log.method} ${log.endpoint} returned status ${log.statusCode}`,
+                    method: log.method,
+                    endpoint: log.endpoint,
+                    statusCode: Number(log.statusCode),
+                    createdAt: log.createdAt,
+                }
+                : null,
+        };
     }
 
 

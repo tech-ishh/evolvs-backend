@@ -6,10 +6,14 @@ import {
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service';
+import { ApiLogsService } from '../api-logs/api-logs.service';
 
 @Injectable()
 export class AdminService {
-    constructor(private readonly prisma: PrismaService) { }
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly apiLogsService: ApiLogsService,
+    ) { }
 
     // Admin Login
     async login(data: {
@@ -665,5 +669,212 @@ export class AdminService {
         };
     }
 
+    // admin.service.ts
+    async getErrorNotifications() {
+        return this.apiLogsService.getErrorNotifications();
+    }
 
+    // =============================================
+    // ADMIN - OVERALL PERFORMANCE OVERVIEW
+    // =============================================
+
+    async getPerformanceOverview() {
+
+        // 1. Define date ranges
+        const now = Date.now();
+
+        const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+
+        // Current 7 days
+        const currentStartDate = now - SEVEN_DAYS;
+
+        // Previous 7 days
+        const previousStartDate = currentStartDate - SEVEN_DAYS;
+
+
+        // 2. Fetch all records from database
+        const [
+            users,
+            posts,
+            reactions,
+            learningRecords,
+        ] = await Promise.all([
+
+            this.prisma.client.orm.public.User
+                .where({})
+                .all(),
+
+            this.prisma.client.orm.public.Post
+                .where({})
+                .all(),
+
+            this.prisma.client.orm.public.PostReaction
+                .where({})
+                .all(),
+
+            this.prisma.client.orm.public.PostLearning
+                .where({})
+                .all(),
+
+        ]);
+
+
+        // 3. Convert Date / Temporal values into timestamps
+        const getTimestamp = (value: any): number => {
+
+            if (!value) {
+                return NaN;
+            }
+
+            // Normal JavaScript Date
+            if (value instanceof Date) {
+                return value.getTime();
+            }
+
+            // Prisma Temporal.Instant
+            if (typeof value.epochMilliseconds === 'number') {
+                return value.epochMilliseconds;
+            }
+
+            // String date fallback
+            return Date.parse(value.toString());
+        };
+
+
+        // 4. Calculate performance statistics
+        const calculatePerformance = (
+            records: any[],
+            dateField: string,
+        ) => {
+
+            // Total records
+            const totalCount = records.length;
+
+
+            // Current 7 days count
+            const currentCount = records.filter((record) => {
+
+                const timestamp = getTimestamp(record[dateField]);
+
+                return (
+                    timestamp >= currentStartDate &&
+                    timestamp <= now
+                );
+
+            }).length;
+
+
+            // Previous 7 days count
+            const previousCount = records.filter((record) => {
+
+                const timestamp = getTimestamp(record[dateField]);
+
+                return (
+                    timestamp >= previousStartDate &&
+                    timestamp < currentStartDate
+                );
+
+            }).length;
+
+
+            // Difference between current and previous period
+            const changeCount = currentCount - previousCount;
+
+
+            // Calculate percentage
+            let changePercentage: number | null = 0;
+
+            if (previousCount > 0) {
+
+                changePercentage = Number(
+                    ((changeCount / previousCount) * 100).toFixed(2),
+                );
+
+            } else if (currentCount > 0) {
+
+                // No previous records available
+                changePercentage = null;
+
+            }
+
+
+            // Determine trend
+            let trend = 'NO_CHANGE';
+
+            if (changeCount > 0) {
+
+                trend = 'INCREASED';
+
+            } else if (changeCount < 0) {
+
+                trend = 'DECREASED';
+
+            }
+
+
+            // Return statistics
+            return {
+                totalCount,
+                currentCount,
+                previousCount,
+                changeCount,
+                changePercentage,
+                trend,
+            };
+
+        };
+
+
+        // 5. Calculate all four sections
+        const data = {
+
+            posts: calculatePerformance(
+                posts,
+                'createdAt',
+            ),
+
+            users: calculatePerformance(
+                users,
+                'createdAt',
+            ),
+
+            reactions: calculatePerformance(
+                reactions,
+                'createdAt',
+            ),
+
+            learningContent: calculatePerformance(
+                learningRecords,
+                'createdAt',
+            ),
+
+        };
+
+
+        // 6. Return final response
+        return {
+
+            success: true,
+
+            message: 'Overall performance overview fetched successfully',
+
+            period: {
+
+                current: {
+                    from: new Date(currentStartDate).toISOString(),
+                    to: new Date(now).toISOString(),
+                },
+
+                previous: {
+                    from: new Date(previousStartDate).toISOString(),
+                    to: new Date(currentStartDate).toISOString(),
+                },
+
+            },
+
+            data,
+
+        };
+
+    }
 }

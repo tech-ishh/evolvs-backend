@@ -63,4 +63,19 @@ export class NotificationsGateway
       .to(`user:${userId}`)
       .emit('notification.created', notification);
   }
+
+  emitAdminAlert(alert: {
+  id: number;
+  title: string;
+  message: string;
+  method: string;
+  endpoint: string;
+  statusCode: number;
+  executionTime: number;
+  createdAt: unknown;
+}): void {
+  this.server
+    .emit('admin.alert.created', alert);
+}
+
 }

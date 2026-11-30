@@ -89,4 +89,19 @@ export class AdminController {
         return this.adminService.getLatestPosts();
     }
 
+    // admin.controller.ts
+
+    // Admin - Error Notifications API
+
+    @Get('notifications/errors')
+    async getErrorNotifications() {
+        return this.adminService.getErrorNotifications();
+    }
+
+    // Admin - Overall Performance Overview API
+    @Get('dashboard/performance-overview')
+    async getPerformanceOverview() {
+        return this.adminService.getPerformanceOverview();
+    }
+
 }

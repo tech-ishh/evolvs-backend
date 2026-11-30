@@ -3136,4 +3136,192 @@ export class PostsService {
     };
   }
 
+  // =====================================
+  // GET TRENDING POSTS
+  // =====================================
+
+  async getTrendingPosts() {
+
+    // 1. Get all published and approved public posts
+    const posts =
+      await this.prisma.client.orm.public.Post
+        .where({
+          status: 'PUBLISHED',
+          moderation_status: 'APPROVED',
+          visibility: 'PUBLIC',
+          deletedAt: null,
+        })
+        .all();
+
+    if (posts.length === 0) {
+      return {
+        success: true,
+        data: {
+          mostAppreciated: [],
+          mostLearned: [],
+          mostHelpful: [],
+        },
+      };
+    }
+
+    const postIds = posts.map((post: any) => Number(post.id));
+
+    const userIds = [
+      ...new Set(posts.map((post: any) => Number(post.userId))),
+    ];
+
+    // 2. Fetch related data from database
+    const [
+      users,
+      userProfiles,
+      media,
+      reactions,
+      learningRecords,
+      postSkills,
+    ] = await Promise.all([
+
+      this.prisma.client.orm.public.User
+        .where((user: any) => user.id.in(userIds))
+        .all(),
+
+      this.prisma.client.orm.public.UserProfile
+        .where((profile: any) => profile.userId.in(userIds))
+        .all(),
+
+      this.prisma.client.orm.public.PostMedia
+        .where((item: any) => item.postId.in(postIds))
+        .orderBy((item: any) => item.position.asc())
+        .all(),
+
+      this.prisma.client.orm.public.PostReaction
+        .where((item: any) => item.postId.in(postIds))
+        .all(),
+
+      this.prisma.client.orm.public.PostLearning
+        .where((item: any) => item.postId.in(postIds))
+        .all(),
+
+      this.prisma.client.orm.public.PostSkill
+        .where((item: any) => item.postId.in(postIds))
+        .all(),
+
+    ]);
+
+    // 3. Fetch skill details
+    const skillIds = [
+      ...new Set(postSkills.map((item: any) => Number(item.skillId))),
+    ];
+
+    const skills = skillIds.length > 0
+      ? await this.prisma.client.orm.public.Skill
+        .where((skill: any) => skill.id.in(skillIds))
+        .all()
+      : [];
+
+    // 4. Prepare post details with engagement counts
+    const trendingData = posts.map((post: any) => {
+
+      const postId = Number(post.id);
+      const userId = Number(post.userId);
+
+      const postReactions = reactions.filter(
+        (item: any) => Number(item.postId) === postId,
+      );
+
+      const postLearningRecords = learningRecords.filter(
+        (item: any) => Number(item.postId) === postId,
+      );
+
+      return {
+        ...post,
+
+        user: {
+          name: users.find(
+            (user: any) => Number(user.id) === userId,
+          )?.name ?? null,
+
+          avatarUrl: userProfiles.find(
+            (profile: any) => Number(profile.userId) === userId,
+          )?.avatarUrl ?? null,
+        },
+
+        media: media.filter(
+          (item: any) => Number(item.postId) === postId,
+        ),
+
+        skills: postSkills
+          .filter(
+            (item: any) => Number(item.postId) === postId,
+          )
+          .map((postSkill: any) => {
+
+            const skill = skills.find(
+              (item: any) =>
+                Number(item.id) === Number(postSkill.skillId),
+            );
+
+            return skill
+              ? {
+                skillId: Number(skill.id),
+                skillName: String(skill.name),
+              }
+              : null;
+          })
+          .filter((skill: any) => skill !== null),
+
+        reactionCounts: {
+          APPRECIATE: postReactions.filter(
+            (item: any) => item.reactionType === 'APPRECIATE',
+          ).length,
+
+          HELPFUL: postReactions.filter(
+            (item: any) => item.reactionType === 'HELPFUL',
+          ).length,
+        },
+
+        learningCount: postLearningRecords.length,
+      };
+    });
+
+    // 5. Most Appreciated
+    const mostAppreciated = [...trendingData]
+      .filter((post: any) => post.reactionCounts.APPRECIATE > 0)
+      .sort(
+        (a: any, b: any) =>
+          b.reactionCounts.APPRECIATE -
+          a.reactionCounts.APPRECIATE,
+      )
+      .slice(0, 10);
+
+    // 6. Most Learned
+    const mostLearned = [...trendingData]
+      .filter((post: any) => post.learningCount > 0)
+      .sort(
+        (a: any, b: any) =>
+          b.learningCount - a.learningCount,
+      )
+      .slice(0, 10);
+
+    // 7. Most Helpful
+    const mostHelpful = [...trendingData]
+      .filter((post: any) => post.reactionCounts.HELPFUL > 0)
+      .sort(
+        (a: any, b: any) =>
+          b.reactionCounts.HELPFUL -
+          a.reactionCounts.HELPFUL,
+      )
+      .slice(0, 10);
+
+    // 8. Return response
+    return {
+      success: true,
+
+      data: {
+        mostAppreciated,
+        mostLearned,
+        mostHelpful,
+      },
+    };
+  }
+
 }
