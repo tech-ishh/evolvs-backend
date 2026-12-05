@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -456,6 +456,368 @@ export class SkillService {
             identities,
             curiosities,
             skills,
+        };
+    }
+
+    // =====================================
+    // GET USER SKILL SUGGESTIONS
+    // =====================================
+
+    async getSkillSuggestions(
+        userId: number,
+        page = 1,
+        limit = 10,
+    ) {
+        // 1. Validate pagination
+        page = Number(page);
+        limit = Number(limit);
+
+        if (!Number.isInteger(page) || page < 1) {
+            throw new BadRequestException('Invalid page number');
+        }
+
+        if (!Number.isInteger(limit) || limit < 1) {
+            throw new BadRequestException('Invalid limit');
+        }
+
+        limit = Math.min(limit, 50);
+
+        // 2. Get current user's skills
+        const currentUserSkills =
+            await this.prisma.client.orm.public.UserSkill
+                .where({ userId })
+                .all();
+
+        // Get unique skill IDs
+        const currentSkillIds = [
+            ...new Set(
+                currentUserSkills.map(
+                    (item) => Number(item.skillId),
+                ),
+            ),
+        ];
+
+        // 3. Check if current user has skills
+        if (currentSkillIds.length === 0) {
+            return {
+                success: true,
+                message: 'Add skills to get user suggestions',
+                pagination: {
+                    total: 0,
+                    page,
+                    limit,
+                    totalPages: 0,
+                    hasNextPage: false,
+                    hasPreviousPage: false,
+                },
+                data: [],
+            };
+        }
+
+        // 4. Get all users' skills
+        const allUserSkills =
+            await this.prisma.client.orm.public.UserSkill
+                .all();
+
+        // 5. Group skills by user ID
+        const userSkillMap = new Map<number, Set<number>>();
+
+        for (const item of allUserSkills) {
+            const candidateUserId = Number(item.userId);
+
+            // Exclude current user
+            if (candidateUserId === Number(userId)) {
+                continue;
+            }
+
+            if (!userSkillMap.has(candidateUserId)) {
+                userSkillMap.set(
+                    candidateUserId,
+                    new Set<number>(),
+                );
+            }
+
+            userSkillMap
+                .get(candidateUserId)!
+                .add(Number(item.skillId));
+        }
+
+        // 6. Calculate matching percentage
+        const suggestions = [];
+
+        for (const [candidateUserId, candidateSkillSet] of userSkillMap) {
+            const matchedSkillIds = currentSkillIds.filter(
+                (skillId) => candidateSkillSet.has(skillId),
+            );
+
+            const matchPercentage = Math.round(
+                (matchedSkillIds.length / currentSkillIds.length) * 100,
+            );
+
+            // Minimum 60% matching required
+            if (matchPercentage < 60) {
+                continue;
+            }
+
+            suggestions.push({
+                userId: candidateUserId,
+                matchPercentage,
+                matchedCount: matchedSkillIds.length,
+            });
+        }
+
+        // 7. Sort by highest matching percentage
+        suggestions.sort(
+            (a, b) =>
+                b.matchPercentage - a.matchPercentage ||
+                b.matchedCount - a.matchedCount,
+        );
+
+        // 8. Pagination
+        const total = suggestions.length;
+        const totalPages = Math.ceil(total / limit);
+        const offset = (page - 1) * limit;
+
+        const paginatedSuggestions = suggestions.slice(
+            offset,
+            offset + limit,
+        );
+
+        const candidateUserIds = paginatedSuggestions.map(
+            (item) => item.userId,
+        );
+
+        // 9. Fetch user details
+        const users = candidateUserIds.length > 0
+            ? await this.prisma.client.orm.public.User
+                .where((user) => user.id.in(candidateUserIds))
+                .all()
+            : [];
+
+        // 10. Fetch profile details
+        const profiles = candidateUserIds.length > 0
+            ? await this.prisma.client.orm.public.UserProfile
+                .where((profile) =>
+                    profile.userId.in(candidateUserIds),
+                )
+                .all()
+            : [];
+
+        // 11. Build final response
+        const data = paginatedSuggestions.map((suggestion) => {
+            const user = users.find(
+                (item) =>
+                    Number(item.id) === suggestion.userId,
+            );
+
+            const profile = profiles.find(
+                (item) =>
+                    Number(item.userId) === suggestion.userId,
+            );
+
+            return {
+                userId: suggestion.userId,
+                name: user?.name ?? null,
+                username: profile?.username ?? null,
+                avatarUrl: profile?.avatarUrl ?? null,
+                matchPercentage: suggestion.matchPercentage,
+            };
+        });
+
+        // 12. Return response
+        return {
+            success: true,
+            message: 'Skill suggestions fetched successfully',
+            pagination: {
+                total,
+                page,
+                limit,
+                totalPages,
+                hasNextPage: page < totalPages,
+                hasPreviousPage: page > 1,
+            },
+            data,
+        };
+    }
+
+    // =====================================
+    // GET USER CURIOSITY SUGGESTIONS
+    // =====================================
+
+    async getCuriositySuggestions(
+        userId: number,
+        page = 1,
+        limit = 10,
+    ) {
+        // 1. Validate pagination
+        page = Number(page);
+        limit = Number(limit);
+
+        if (!Number.isInteger(page) || page < 1) {
+            throw new BadRequestException('Invalid page number');
+        }
+
+        if (!Number.isInteger(limit) || limit < 1) {
+            throw new BadRequestException('Invalid limit');
+        }
+
+        limit = Math.min(limit, 50);
+
+        // 2. Get current user's curiosities
+        const currentUserCuriosities =
+            await this.prisma.client.orm.public.UserCuriosity
+                .where({ userId })
+                .all();
+
+        // Get unique curiosity IDs
+        const currentCuriosityIds = [
+            ...new Set(
+                currentUserCuriosities.map(
+                    (item) => Number(item.skillId),
+                ),
+            ),
+        ];
+
+        // 3. Check if current user has curiosities
+        if (currentCuriosityIds.length === 0) {
+            return {
+                success: true,
+                message: 'Add curiosities to get user suggestions',
+                pagination: {
+                    total: 0,
+                    page,
+                    limit,
+                    totalPages: 0,
+                    hasNextPage: false,
+                    hasPreviousPage: false,
+                },
+                data: [],
+            };
+        }
+
+        // 4. Get all users' curiosities
+        const allCuriosities =
+            await this.prisma.client.orm.public.UserCuriosity
+                .all();
+
+        // 5. Group curiosities by user ID
+        const userCuriosityMap = new Map<number, Set<number>>();
+
+        for (const item of allCuriosities) {
+            const candidateUserId = Number(item.userId);
+
+            // Exclude current user
+            if (candidateUserId === Number(userId)) {
+                continue;
+            }
+
+            if (!userCuriosityMap.has(candidateUserId)) {
+                userCuriosityMap.set(
+                    candidateUserId,
+                    new Set<number>(),
+                );
+            }
+
+            userCuriosityMap
+                .get(candidateUserId)!
+                .add(Number(item.skillId));
+        }
+
+        // 6. Calculate matching percentage
+        const suggestions = [];
+
+        for (const [candidateUserId, candidateCuriositySet] of userCuriosityMap) {
+            const matchedCuriosityIds = currentCuriosityIds.filter(
+                (curiosityId) => candidateCuriositySet.has(curiosityId),
+            );
+
+            const matchPercentage = Math.round(
+                (matchedCuriosityIds.length / currentCuriosityIds.length) * 100,
+            );
+
+            // Minimum 60% matching required
+            if (matchPercentage < 60) {
+                continue;
+            }
+
+            suggestions.push({
+                userId: candidateUserId,
+                matchPercentage,
+                matchedCount: matchedCuriosityIds.length,
+            });
+        }
+
+        // 7. Sort by highest matching percentage
+        suggestions.sort(
+            (a, b) =>
+                b.matchPercentage - a.matchPercentage ||
+                b.matchedCount - a.matchedCount,
+        );
+
+        // 8. Pagination
+        const total = suggestions.length;
+        const totalPages = Math.ceil(total / limit);
+        const offset = (page - 1) * limit;
+
+        const paginatedSuggestions = suggestions.slice(
+            offset,
+            offset + limit,
+        );
+
+        const candidateUserIds = paginatedSuggestions.map(
+            (item) => item.userId,
+        );
+
+        // 9. Fetch user details
+        const users = candidateUserIds.length > 0
+            ? await this.prisma.client.orm.public.User
+                .where((user) => user.id.in(candidateUserIds))
+                .all()
+            : [];
+
+        // 10. Fetch profile details
+        const profiles = candidateUserIds.length > 0
+            ? await this.prisma.client.orm.public.UserProfile
+                .where((profile) =>
+                    profile.userId.in(candidateUserIds),
+                )
+                .all()
+            : [];
+
+        // 11. Build final response
+        const data = paginatedSuggestions.map((suggestion) => {
+            const user = users.find(
+                (item) =>
+                    Number(item.id) === suggestion.userId,
+            );
+
+            const profile = profiles.find(
+                (item) =>
+                    Number(item.userId) === suggestion.userId,
+            );
+
+            return {
+                userId: suggestion.userId,
+                name: user?.name ?? null,
+                username: profile?.username ?? null,
+                avatarUrl: profile?.avatarUrl ?? null,
+                matchPercentage: suggestion.matchPercentage,
+            };
+        });
+
+        // 12. Return response
+        return {
+            success: true,
+            message: 'Curiosity suggestions fetched successfully',
+            pagination: {
+                total,
+                page,
+                limit,
+                totalPages,
+                hasNextPage: page < totalPages,
+                hasPreviousPage: page > 1,
+            },
+            data,
         };
     }
 

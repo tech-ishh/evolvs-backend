@@ -7,6 +7,7 @@ import {
     ParseIntPipe,
     Patch,
     Post,
+    Query,
     Req,
     UseGuards,
 } from '@nestjs/common';
@@ -189,6 +190,46 @@ export class SkillController {
         @Param('userId', ParseIntPipe) userId: number,
     ) {
         return this.skillService.getSkillsByUserId(userId);
+    }
+
+    // =====================================
+    // GET USER SKILL SUGGESTIONS
+    // =====================================
+
+    @UseGuards(JwtAuthGuard)
+    @Get('suggestions/skills')
+    async getSkillSuggestions(
+        @Req() req: any,
+        @Query('page') page = 1,
+        @Query('limit') limit = 10,
+    ) {
+        const userId = req.user.userId;
+
+        return this.skillService.getSkillSuggestions(
+            userId,
+            Number(page),
+            Number(limit),
+        );
+    }
+
+    // =====================================
+    // GET USER CURIOSITY SUGGESTIONS
+    // =====================================
+
+    @UseGuards(JwtAuthGuard)
+    @Get('suggestions/curiosities')
+    async getCuriositySuggestions(
+        @Req() req: any,
+        @Query('page') page = 1,
+        @Query('limit') limit = 10,
+    ) {
+        const userId = req.user.userId;
+
+        return this.skillService.getCuriositySuggestions(
+            userId,
+            Number(page),
+            Number(limit),
+        );
     }
 
 }
