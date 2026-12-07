@@ -821,4 +821,22 @@ export class SkillService {
         };
     }
 
+
+    // =====================================
+    // GET TOTAL SKILLS COUNT
+    // =====================================
+
+    async getTotalSkillsCount() {
+        const skills =
+            await this.prisma.client.orm.public.Skill.all();
+
+        return {
+            success: true,
+            message: 'Total skills count fetched successfully',
+            data: {
+                totalSkills: skills.length,
+            },
+        };
+    }
+
 }

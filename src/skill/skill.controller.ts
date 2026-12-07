@@ -232,4 +232,13 @@ export class SkillController {
         );
     }
 
+    // =====================================
+    // GET TOTAL SKILLS COUNT
+    // =====================================
+
+    @Get('total-count')
+    async getTotalSkillsCount() {
+        return this.skillService.getTotalSkillsCount();
+    }
+
 }
