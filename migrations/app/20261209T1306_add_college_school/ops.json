@@ -1,0 +1,323 @@
+[
+  {
+    "id": "table.College",
+    "label": "Create table \"College\"",
+    "summary": "Creates table \"College\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "College"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"College\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"College\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"College\"",
+        "sql": "CREATE TABLE \"public\".\"College\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"isActive\" bool DEFAULT true NOT NULL,\n  \"name\" text NOT NULL,\n  \"slug\" text NOT NULL,\n  \"sourceId\" text,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"College\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"College\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.School",
+    "label": "Create table \"School\"",
+    "summary": "Creates table \"School\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "School"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"School\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"School\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"School\"",
+        "sql": "CREATE TABLE \"public\".\"School\" (\n  \"block\" text,\n  \"category\" text,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"district\" text,\n  \"id\" text NOT NULL,\n  \"isActive\" bool DEFAULT true NOT NULL,\n  \"management\" text,\n  \"name\" text NOT NULL,\n  \"pinCode\" text,\n  \"slug\" text NOT NULL,\n  \"state\" text,\n  \"udiseCode\" text,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"School\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"School\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.College.College_slug_key",
+    "label": "Add unique constraint on \"College\" (slug)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "College_slug_key",
+        "table": "College"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"College_slug_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "College_slug_key",
+          "public",
+          "\"public\".\"College\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"College_slug_key\"",
+        "sql": "ALTER TABLE \"public\".\"College\" ADD CONSTRAINT \"College_slug_key\" UNIQUE (\"slug\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"College_slug_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "College_slug_key",
+          "public",
+          "\"public\".\"College\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.School.School_slug_key",
+    "label": "Add unique constraint on \"School\" (slug)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "School_slug_key",
+        "table": "School"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"School_slug_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "School_slug_key",
+          "public",
+          "\"public\".\"School\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"School_slug_key\"",
+        "sql": "ALTER TABLE \"public\".\"School\" ADD CONSTRAINT \"School_slug_key\" UNIQUE (\"slug\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"School_slug_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "School_slug_key",
+          "public",
+          "\"public\".\"School\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.School.School_udiseCode_key",
+    "label": "Add unique constraint on \"School\" (udiseCode)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "School_udiseCode_key",
+        "table": "School"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"School_udiseCode_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "School_udiseCode_key",
+          "public",
+          "\"public\".\"School\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"School_udiseCode_key\"",
+        "sql": "ALTER TABLE \"public\".\"School\" ADD CONSTRAINT \"School_udiseCode_key\" UNIQUE (\"udiseCode\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"School_udiseCode_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "School_udiseCode_key",
+          "public",
+          "\"public\".\"School\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.College.College_name_idx_ce87e6ba",
+    "label": "Create index \"College_name_idx_ce87e6ba\" on \"College\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "College_name_idx_ce87e6ba",
+        "table": "College"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"College_name_idx_ce87e6ba\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"College_name_idx_ce87e6ba\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"College_name_idx_ce87e6ba\"",
+        "sql": "CREATE INDEX \"College_name_idx_ce87e6ba\" ON \"public\".\"College\" (\"name\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"College_name_idx_ce87e6ba\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"College_name_idx_ce87e6ba\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.School.School_district_idx_1728c727",
+    "label": "Create index \"School_district_idx_1728c727\" on \"School\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "School_district_idx_1728c727",
+        "table": "School"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"School_district_idx_1728c727\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"School_district_idx_1728c727\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"School_district_idx_1728c727\"",
+        "sql": "CREATE INDEX \"School_district_idx_1728c727\" ON \"public\".\"School\" (\"district\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"School_district_idx_1728c727\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"School_district_idx_1728c727\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.School.School_name_idx_ce87e6ba",
+    "label": "Create index \"School_name_idx_ce87e6ba\" on \"School\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "School_name_idx_ce87e6ba",
+        "table": "School"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"School_name_idx_ce87e6ba\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"School_name_idx_ce87e6ba\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"School_name_idx_ce87e6ba\"",
+        "sql": "CREATE INDEX \"School_name_idx_ce87e6ba\" ON \"public\".\"School\" (\"name\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"School_name_idx_ce87e6ba\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"School_name_idx_ce87e6ba\""
+        ]
+      }
+    ]
+  }
+]

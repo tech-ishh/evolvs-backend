@@ -174,7 +174,97 @@ model IdentityType {
   updatedAt      DateTime       @default(now())
 
   userIdentities UserIdentity[]
+  categories     IdentityCategory[]
 }
+
+// ========================================
+// IDENTITY CATEGORIES
+// ========================================
+model IdentityCategory {
+  id             Int      @id @default(autoincrement())
+  identityTypeId Int
+  name           String
+  slug           String
+  sortOrder      Int      @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now())
+
+  identityType   IdentityType @relation(fields: [identityTypeId], references: [id], onDelete: Cascade)
+  platforms      IdentityCategoryPlatform[]
+
+  @@unique([identityTypeId, slug])
+  @@index([identityTypeId])
+}
+
+
+// ========================================
+// IDENTITY PLATFORMS
+// ========================================
+model IdentityPlatform {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now())
+
+  categories  IdentityCategoryPlatform[]
+}
+
+
+// ========================================
+// CATEGORY - PLATFORM RELATION
+// ========================================
+model IdentityCategoryPlatform {
+  id         Int      @id @default(autoincrement())
+  categoryId Int
+  platformId Int
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  category   IdentityCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  platform   IdentityPlatform @relation(fields: [platformId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, platformId])
+  @@index([categoryId])
+  @@index([platformId])
+
+  userIdentities UserIdentity[] 
+}
+
+
+model College {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  sourceId  String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  @@index([name])
+}
+
+model School {
+  id         String   @id @default(uuid())
+  name       String
+  slug       String   @unique
+  udiseCode  String?  @unique
+  state      String?
+  district   String?
+  block      String?
+  management String?
+  category   String?
+  pinCode    String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now())
+
+  @@index([district])
+  @@index([name])
+}
+
 
 model UserIdentity {
   id             Int          @id @default(autoincrement())
@@ -185,6 +275,12 @@ model UserIdentity {
 
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   identityType   IdentityType @relation(fields: [identityTypeId], references: [id], onDelete: Cascade)
+  identityCategoryPlatformId Int?
+
+identityCategoryPlatform IdentityCategoryPlatform? @relation(
+  fields: [identityCategoryPlatformId],
+  references: [id]
+)
 
   @@unique([userId, identityTypeId])
   @@index([userId])

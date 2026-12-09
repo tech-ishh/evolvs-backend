@@ -1,6 +1,8 @@
 import "dotenv/config";
 
 import { Temporal } from "@js-temporal/polyfill";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 
 if (!("Temporal" in globalThis)) {
   Object.defineProperty(globalThis, "Temporal", {
@@ -56,7 +58,6 @@ const skillCategories = [
       "Web Development",
     ],
   },
-
   {
     name: "Design & Creative",
     slug: "design-creative",
@@ -69,7 +70,6 @@ const skillCategories = [
       "Architecture",
     ],
   },
-
   {
     name: "Media & Content",
     slug: "media-content",
@@ -82,7 +82,6 @@ const skillCategories = [
       "Copywriting",
     ],
   },
-
   {
     name: "Business & Entrepreneurship",
     slug: "business-entrepreneurship",
@@ -94,7 +93,6 @@ const skillCategories = [
       "Negotiation",
     ],
   },
-
   {
     name: "Finance & Economics",
     slug: "finance-economics",
@@ -106,7 +104,6 @@ const skillCategories = [
       "Personal Finance",
     ],
   },
-
   {
     name: "Science & Research",
     slug: "science-research",
@@ -118,7 +115,6 @@ const skillCategories = [
       "Research Methodology",
     ],
   },
-
   {
     name: "Thinking & Intellectual",
     slug: "thinking-intellectual",
@@ -130,7 +126,6 @@ const skillCategories = [
       "Decision Making",
     ],
   },
-
   {
     name: "Communication",
     slug: "communication",
@@ -142,7 +137,6 @@ const skillCategories = [
       "Communication",
     ],
   },
-
   {
     name: "Languages & Culture",
     slug: "languages-culture",
@@ -155,7 +149,6 @@ const skillCategories = [
       "Translation",
     ],
   },
-
   {
     name: "Arts & Performance",
     slug: "arts-performance",
@@ -169,7 +162,6 @@ const skillCategories = [
       "Theatre",
     ],
   },
-
   {
     name: "Practical & Craft",
     slug: "practical-craft",
@@ -182,7 +174,6 @@ const skillCategories = [
       "DIY",
     ],
   },
-
   {
     name: "Physical & Outdoor",
     slug: "physical-outdoor",
@@ -195,7 +186,6 @@ const skillCategories = [
       "Martial Arts",
     ],
   },
-
   {
     name: "Leadership & Social",
     slug: "leadership-social",
@@ -206,7 +196,6 @@ const skillCategories = [
       "Community Building",
     ],
   },
-
   {
     name: "Education & Teaching",
     slug: "education-teaching",
@@ -217,7 +206,6 @@ const skillCategories = [
       "Knowledge Sharing",
     ],
   },
-
   {
     name: "Life & Personal Development",
     slug: "life-personal-development",
@@ -229,6 +217,21 @@ const skillCategories = [
     ],
   },
 ];
+
+// ================================
+// COLLEGE / SCHOOL DATA TYPES
+// ================================
+
+type CollegeSeedRecord = {
+  name: string;
+  slug: string;
+  sourceId: string | null;
+};
+
+type SchoolSeedRecord = {
+  name: string;
+  slug: string;
+};
 
 // ================================
 // MAIN
@@ -257,32 +260,23 @@ async function main() {
   // Skill Categories + Skills
   // ----------------------------
 
-  for (
-    const [categoryIndex, category] of skillCategories.entries()
-  ) {
-    const skillCategory =
-      await db.orm.public.SkillCategory.upsert({
-        create: {
-          name: category.name,
-          slug: category.slug,
-          sortOrder: categoryIndex,
-          isActive: true,
-        },
-
-        update: {
-          name: category.name,
-          sortOrder: categoryIndex,
-          isActive: true,
-        },
-
-        conflictOn: {
-          slug: category.slug,
-        },
-      });
-
-    // --------------------------
-    // Skills
-    // --------------------------
+  for (const [categoryIndex, category] of skillCategories.entries()) {
+    const skillCategory = await db.orm.public.SkillCategory.upsert({
+      create: {
+        name: category.name,
+        slug: category.slug,
+        sortOrder: categoryIndex,
+        isActive: true,
+      },
+      update: {
+        name: category.name,
+        sortOrder: categoryIndex,
+        isActive: true,
+      },
+      conflictOn: {
+        slug: category.slug,
+      },
+    });
 
     for (const skillName of category.skills) {
       const skillSlug = skillName
@@ -298,14 +292,12 @@ async function main() {
           slug: skillSlug,
           isActive: true,
         },
-
         update: {
           categoryId: skillCategory.id,
           name: skillName,
           slug: skillSlug,
           isActive: true,
         },
-
         conflictOn: {
           slug: skillSlug,
         },
@@ -314,6 +306,92 @@ async function main() {
   }
 
   console.log("✅ Skill categories and skills seeded successfully");
+
+  // ----------------------------
+  // Colleges
+  // ----------------------------
+
+  const collegesPath = resolve(
+    process.cwd(),
+    "prisma",
+    "data",
+    "colleges.json"
+  );
+
+  const colleges = JSON.parse(
+    await readFile(collegesPath, "utf-8")
+  ) as CollegeSeedRecord[];
+
+  console.log(`📚 Starting college seed: ${colleges.length} records`);
+
+  let collegeCount = 0;
+
+  for (const college of colleges) {
+    await db.orm.public.College.upsert({
+      create: {
+        name: college.name,
+        slug: college.slug,
+        sourceId: college.sourceId,
+      },
+      update: {
+        name: college.name,
+        sourceId: college.sourceId,
+      },
+      conflictOn: {
+        slug: college.slug,
+      },
+    });
+
+    collegeCount++;
+
+    if (collegeCount % 1000 === 0) {
+      console.log(`📚 Colleges processed: ${collegeCount}/${colleges.length}`);
+    }
+  }
+
+  console.log(`✅ Colleges seeded successfully: ${collegeCount}`);
+
+  // ----------------------------
+  // Schools
+  // ----------------------------
+
+  const schoolsPath = resolve(
+    process.cwd(),
+    "prisma",
+    "data",
+    "schools.json"
+  );
+
+  const schools = JSON.parse(
+    await readFile(schoolsPath, "utf-8")
+  ) as SchoolSeedRecord[];
+
+  console.log(`🏫 Starting school seed: ${schools.length} records`);
+
+  let schoolCount = 0;
+
+  for (const school of schools) {
+    await db.orm.public.School.upsert({
+      create: {
+        name: school.name,
+        slug: school.slug,
+      },
+      update: {
+        name: school.name,
+      },
+      conflictOn: {
+        slug: school.slug,
+      },
+    });
+
+    schoolCount++;
+
+    if (schoolCount % 1000 === 0) {
+      console.log(`🏫 Schools processed: ${schoolCount}/${schools.length}`);
+    }
+  }
+
+  console.log(`✅ Schools seeded successfully: ${schoolCount}`);
 }
 
 // ================================

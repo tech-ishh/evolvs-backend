@@ -1,0 +1,611 @@
+[
+  {
+    "id": "table.IdentityCategory",
+    "label": "Create table \"IdentityCategory\"",
+    "summary": "Creates table \"IdentityCategory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "IdentityCategory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"IdentityCategory\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategory\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"IdentityCategory\"",
+        "sql": "CREATE TABLE \"public\".\"IdentityCategory\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"identityTypeId\" int4 NOT NULL,\n  \"isActive\" bool DEFAULT true NOT NULL,\n  \"name\" text NOT NULL,\n  \"slug\" text NOT NULL,\n  \"sortOrder\" int4 DEFAULT 0 NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"IdentityCategory\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategory\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.IdentityCategoryPlatform",
+    "label": "Create table \"IdentityCategoryPlatform\"",
+    "summary": "Creates table \"IdentityCategoryPlatform\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "IdentityCategoryPlatform"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"IdentityCategoryPlatform\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategoryPlatform\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"IdentityCategoryPlatform\"",
+        "sql": "CREATE TABLE \"public\".\"IdentityCategoryPlatform\" (\n  \"categoryId\" int4 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"platformId\" int4 NOT NULL,\n  \"sortOrder\" int4 DEFAULT 0 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"IdentityCategoryPlatform\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategoryPlatform\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.IdentityPlatform",
+    "label": "Create table \"IdentityPlatform\"",
+    "summary": "Creates table \"IdentityPlatform\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "IdentityPlatform"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"IdentityPlatform\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityPlatform\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"IdentityPlatform\"",
+        "sql": "CREATE TABLE \"public\".\"IdentityPlatform\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"isActive\" bool DEFAULT true NOT NULL,\n  \"name\" text NOT NULL,\n  \"slug\" text NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"IdentityPlatform\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityPlatform\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.UserIdentity.identityCategoryPlatformId",
+    "label": "Add column \"identityCategoryPlatformId\" to \"UserIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "identityCategoryPlatformId",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"identityCategoryPlatformId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserIdentity",
+          "identityCategoryPlatformId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"identityCategoryPlatformId\"",
+        "sql": "ALTER TABLE \"public\".\"UserIdentity\" ADD COLUMN \"identityCategoryPlatformId\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"identityCategoryPlatformId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserIdentity",
+          "identityCategoryPlatformId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.IdentityCategory.IdentityCategory_identityTypeId_slug_key",
+    "label": "Add unique constraint on \"IdentityCategory\" (identityTypeId, slug)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "IdentityCategory_identityTypeId_slug_key",
+        "table": "IdentityCategory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"IdentityCategory_identityTypeId_slug_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityCategory_identityTypeId_slug_key",
+          "public",
+          "\"public\".\"IdentityCategory\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"IdentityCategory_identityTypeId_slug_key\"",
+        "sql": "ALTER TABLE \"public\".\"IdentityCategory\" ADD CONSTRAINT \"IdentityCategory_identityTypeId_slug_key\" UNIQUE (\"identityTypeId\", \"slug\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"IdentityCategory_identityTypeId_slug_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityCategory_identityTypeId_slug_key",
+          "public",
+          "\"public\".\"IdentityCategory\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.IdentityCategoryPlatform.IdentityCategoryPlatform_categoryId_platformId_key",
+    "label": "Add unique constraint on \"IdentityCategoryPlatform\" (categoryId, platformId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "IdentityCategoryPlatform_categoryId_platformId_key",
+        "table": "IdentityCategoryPlatform"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"IdentityCategoryPlatform_categoryId_platformId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityCategoryPlatform_categoryId_platformId_key",
+          "public",
+          "\"public\".\"IdentityCategoryPlatform\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"IdentityCategoryPlatform_categoryId_platformId_key\"",
+        "sql": "ALTER TABLE \"public\".\"IdentityCategoryPlatform\" ADD CONSTRAINT \"IdentityCategoryPlatform_categoryId_platformId_key\" UNIQUE (\"categoryId\", \"platformId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"IdentityCategoryPlatform_categoryId_platformId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityCategoryPlatform_categoryId_platformId_key",
+          "public",
+          "\"public\".\"IdentityCategoryPlatform\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.IdentityPlatform.IdentityPlatform_slug_key",
+    "label": "Add unique constraint on \"IdentityPlatform\" (slug)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "IdentityPlatform_slug_key",
+        "table": "IdentityPlatform"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"IdentityPlatform_slug_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityPlatform_slug_key",
+          "public",
+          "\"public\".\"IdentityPlatform\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"IdentityPlatform_slug_key\"",
+        "sql": "ALTER TABLE \"public\".\"IdentityPlatform\" ADD CONSTRAINT \"IdentityPlatform_slug_key\" UNIQUE (\"slug\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"IdentityPlatform_slug_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityPlatform_slug_key",
+          "public",
+          "\"public\".\"IdentityPlatform\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.IdentityCategory.IdentityCategory_identityTypeId_idx_9456f122",
+    "label": "Create index \"IdentityCategory_identityTypeId_idx_9456f122\" on \"IdentityCategory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "IdentityCategory_identityTypeId_idx_9456f122",
+        "table": "IdentityCategory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"IdentityCategory_identityTypeId_idx_9456f122\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategory_identityTypeId_idx_9456f122\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"IdentityCategory_identityTypeId_idx_9456f122\"",
+        "sql": "CREATE INDEX \"IdentityCategory_identityTypeId_idx_9456f122\" ON \"public\".\"IdentityCategory\" (\"identityTypeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"IdentityCategory_identityTypeId_idx_9456f122\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategory_identityTypeId_idx_9456f122\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.IdentityCategoryPlatform.IdentityCategoryPlatform_categoryId_idx_15c304f2",
+    "label": "Create index \"IdentityCategoryPlatform_categoryId_idx_15c304f2\" on \"IdentityCategoryPlatform\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "IdentityCategoryPlatform_categoryId_idx_15c304f2",
+        "table": "IdentityCategoryPlatform"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"IdentityCategoryPlatform_categoryId_idx_15c304f2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategoryPlatform_categoryId_idx_15c304f2\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"IdentityCategoryPlatform_categoryId_idx_15c304f2\"",
+        "sql": "CREATE INDEX \"IdentityCategoryPlatform_categoryId_idx_15c304f2\" ON \"public\".\"IdentityCategoryPlatform\" (\"categoryId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"IdentityCategoryPlatform_categoryId_idx_15c304f2\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategoryPlatform_categoryId_idx_15c304f2\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.IdentityCategoryPlatform.IdentityCategoryPlatform_platformId_idx_79bf329b",
+    "label": "Create index \"IdentityCategoryPlatform_platformId_idx_79bf329b\" on \"IdentityCategoryPlatform\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "IdentityCategoryPlatform_platformId_idx_79bf329b",
+        "table": "IdentityCategoryPlatform"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"IdentityCategoryPlatform_platformId_idx_79bf329b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategoryPlatform_platformId_idx_79bf329b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"IdentityCategoryPlatform_platformId_idx_79bf329b\"",
+        "sql": "CREATE INDEX \"IdentityCategoryPlatform_platformId_idx_79bf329b\" ON \"public\".\"IdentityCategoryPlatform\" (\"platformId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"IdentityCategoryPlatform_platformId_idx_79bf329b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategoryPlatform_platformId_idx_79bf329b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.UserIdentity.UserIdentity_identityCategoryPlatformId_idx_a2c32265",
+    "label": "Create index \"UserIdentity_identityCategoryPlatformId_idx_a2c32265\" on \"UserIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "UserIdentity_identityCategoryPlatformId_idx_a2c32265",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"UserIdentity_identityCategoryPlatformId_idx_a2c32265\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserIdentity_identityCategoryPlatformId_idx_a2c32265\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"UserIdentity_identityCategoryPlatformId_idx_a2c32265\"",
+        "sql": "CREATE INDEX \"UserIdentity_identityCategoryPlatformId_idx_a2c32265\" ON \"public\".\"UserIdentity\" (\"identityCategoryPlatformId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"UserIdentity_identityCategoryPlatformId_idx_a2c32265\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserIdentity_identityCategoryPlatformId_idx_a2c32265\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.IdentityCategory.IdentityCategory_identityTypeId_fkey",
+    "label": "Add foreign key \"IdentityCategory_identityTypeId_fkey\" on \"IdentityCategory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "IdentityCategory_identityTypeId_fkey",
+        "table": "IdentityCategory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"IdentityCategory_identityTypeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityCategory_identityTypeId_fkey",
+          "public",
+          "\"public\".\"IdentityCategory\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"IdentityCategory_identityTypeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"IdentityCategory\"\nADD CONSTRAINT \"IdentityCategory_identityTypeId_fkey\"\nFOREIGN KEY (\"identityTypeId\")\nREFERENCES \"public\".\"IdentityType\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"IdentityCategory_identityTypeId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityCategory_identityTypeId_fkey",
+          "public",
+          "\"public\".\"IdentityCategory\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.IdentityCategoryPlatform.IdentityCategoryPlatform_categoryId_fkey",
+    "label": "Add foreign key \"IdentityCategoryPlatform_categoryId_fkey\" on \"IdentityCategoryPlatform\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "IdentityCategoryPlatform_categoryId_fkey",
+        "table": "IdentityCategoryPlatform"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"IdentityCategoryPlatform_categoryId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityCategoryPlatform_categoryId_fkey",
+          "public",
+          "\"public\".\"IdentityCategoryPlatform\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"IdentityCategoryPlatform_categoryId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"IdentityCategoryPlatform\"\nADD CONSTRAINT \"IdentityCategoryPlatform_categoryId_fkey\"\nFOREIGN KEY (\"categoryId\")\nREFERENCES \"public\".\"IdentityCategory\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"IdentityCategoryPlatform_categoryId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityCategoryPlatform_categoryId_fkey",
+          "public",
+          "\"public\".\"IdentityCategoryPlatform\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.IdentityCategoryPlatform.IdentityCategoryPlatform_platformId_fkey",
+    "label": "Add foreign key \"IdentityCategoryPlatform_platformId_fkey\" on \"IdentityCategoryPlatform\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "IdentityCategoryPlatform_platformId_fkey",
+        "table": "IdentityCategoryPlatform"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"IdentityCategoryPlatform_platformId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityCategoryPlatform_platformId_fkey",
+          "public",
+          "\"public\".\"IdentityCategoryPlatform\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"IdentityCategoryPlatform_platformId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"IdentityCategoryPlatform\"\nADD CONSTRAINT \"IdentityCategoryPlatform_platformId_fkey\"\nFOREIGN KEY (\"platformId\")\nREFERENCES \"public\".\"IdentityPlatform\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"IdentityCategoryPlatform_platformId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityCategoryPlatform_platformId_fkey",
+          "public",
+          "\"public\".\"IdentityCategoryPlatform\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.UserIdentity.UserIdentity_identityCategoryPlatformId_fkey",
+    "label": "Add foreign key \"UserIdentity_identityCategoryPlatformId_fkey\" on \"UserIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "UserIdentity_identityCategoryPlatformId_fkey",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"UserIdentity_identityCategoryPlatformId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserIdentity_identityCategoryPlatformId_fkey",
+          "public",
+          "\"public\".\"UserIdentity\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"UserIdentity_identityCategoryPlatformId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"UserIdentity\"\nADD CONSTRAINT \"UserIdentity_identityCategoryPlatformId_fkey\"\nFOREIGN KEY (\"identityCategoryPlatformId\")\nREFERENCES \"public\".\"IdentityCategoryPlatform\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"UserIdentity_identityCategoryPlatformId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserIdentity_identityCategoryPlatformId_fkey",
+          "public",
+          "\"public\".\"UserIdentity\""
+        ]
+      }
+    ]
+  }
+]
