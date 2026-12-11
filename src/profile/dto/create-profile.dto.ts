@@ -9,6 +9,7 @@ import {
   IsArray,
   IsInt,
   ArrayMinSize,
+  IsIn,
 } from 'class-validator';
 
 export class CreateProfileDto {
@@ -34,6 +35,12 @@ export class CreateProfileDto {
   @IsString()
   @MaxLength(20)
   ageRange: string;
+
+  // GENDER
+  @IsOptional()
+  @IsString()
+  @IsIn(['MALE', 'FEMALE', 'OTHER'])
+  gender?: string;
 
   // BIO
   @IsOptional()

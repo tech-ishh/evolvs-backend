@@ -28,6 +28,7 @@ type UploadedMediaFile = {
   buffer: Buffer;
   mimetype: string;
   size: number;
+  originalname?: string;
 };
 
 @Injectable()
@@ -482,6 +483,31 @@ export class PostsService {
     });
   }
 
+  private async saveMixedPostMedia(
+    postId: number,
+    mediaUrl: string,
+    mediaType: 'IMAGE' | 'VIDEO' | 'DOCUMENT',
+    sequence: number,
+    file: UploadedMediaFile,
+  ) {
+    return this.prisma.client.orm.public.PostMedia.create({
+      postId,
+      mediaType,
+      mediaUrl,
+      position: 0,
+      sequence,
+      altText:
+        mediaType === 'DOCUMENT'
+          ? file.originalname ?? null
+          : null,
+      metadata: {
+        originalName: file.originalname ?? null,
+        mimeType: file.mimetype,
+        fileSize: file.size,
+      },
+    });
+  }
+
   // =====================================
   // CREATE POST WITH IMAGE
   // =====================================
@@ -757,6 +783,47 @@ export class PostsService {
     }
   }
 
+  private validateMixedMediaFile(
+    file: UploadedMediaFile,
+  ): 'IMAGE' | 'VIDEO' | 'DOCUMENT' {
+
+    if (file.mimetype.startsWith('image/')) {
+      this.validateImage(file);
+      return 'IMAGE';
+    }
+
+    if (file.mimetype.startsWith('video/')) {
+      this.validateVideo(file);
+      return 'VIDEO';
+    }
+
+    const filename = file.originalname ?? '';
+    const extension = filename
+      .slice(filename.lastIndexOf('.'))
+      .toLowerCase();
+
+    const documentExtensions = [
+      '.pdf',
+      '.doc',
+      '.docx',
+      '.txt',
+      '.csv',
+      '.xls',
+      '.xlsx',
+      '.ppt',
+      '.pptx',
+    ];
+
+    if (documentExtensions.includes(extension)) {
+      this.validateDocument(file);
+      return 'DOCUMENT';
+    }
+
+    throw new BadRequestException(
+      'Unsupported media format. Please upload a valid image, video or document.',
+    );
+  }
+
   // =====================================
   // UPLOAD DOCUMENT TO CLOUDINARY
   // =====================================
@@ -812,6 +879,39 @@ export class PostsService {
 
       stream.end(buffer);
     });
+  }
+
+  private async uploadMixedMediaToCloudinary(
+    file: UploadedMediaFile,
+    postId: number,
+    mediaType: 'IMAGE' | 'VIDEO' | 'DOCUMENT',
+  ): Promise<string> {
+
+    switch (mediaType) {
+      case 'IMAGE':
+        return this.uploadImageToCloudinary(
+          file.buffer,
+          postId,
+        );
+
+      case 'VIDEO':
+        return this.uploadVideoToCloudinary(
+          file.buffer,
+          postId,
+        );
+
+      case 'DOCUMENT':
+        return this.uploadDocumentToCloudinary(
+          file.buffer,
+          postId,
+          file.originalname ?? 'document.pdf',
+        );
+
+      default:
+        throw new BadRequestException(
+          'Unsupported media type',
+        );
+    }
   }
 
   // =====================================
@@ -905,6 +1005,126 @@ export class PostsService {
       );
     }
   }
+
+
+  // =====================================
+  // CREATE POST WITH MULTIPLE MEDIA
+  // =====================================
+
+  async createPostWithMultipleMedia(
+    userId: number,
+    caption: string,
+    files: UploadedMediaFile[],
+    skillIds: number[] = [],
+  ) {
+    // 1. Validate files array
+    if (!Array.isArray(files) || files.length === 0) {
+      throw new BadRequestException(
+        'Please select at least one image, video or document',
+      );
+    }
+
+    // 2. Validate every file and identify its media type
+    const validatedFiles = files.map((file) => {
+      const mediaType = this.validateMixedMediaFile(file);
+
+      return {
+        file,
+        mediaType,
+      };
+    });
+
+    // 3. Create post
+    const post = await this.prisma.client.orm.public.Post.create({
+      userId,
+      postType: 'MIXED',
+      postKind: 'GENERAL',
+      caption: caption?.trim() || null,
+      visibility: 'PUBLIC',
+      status: 'PUBLISHED',
+      moderation_status: 'PENDING',
+      publishedAt: Temporal.Now.instant(),
+    });
+
+    const postId = Number(post.id);
+
+    if (!Number.isInteger(postId) || postId <= 0) {
+      throw new InternalServerErrorException(
+        'Invalid post ID returned from database',
+      );
+    }
+
+    // 4. Save post skills
+    const skills = await this.savePostSkills(
+      postId,
+      skillIds,
+    );
+
+    try {
+      // 5. Upload all media and save their details
+      const mediaRecords = [];
+
+      for (let index = 0; index < validatedFiles.length; index++) {
+        const { file, mediaType } = validatedFiles[index];
+
+        // Upload image / video / document to Cloudinary
+        const mediaUrl = await this.uploadMixedMediaToCloudinary(
+          file,
+          postId,
+          mediaType,
+        );
+
+        // Save media details with sequence order
+        const media = await this.saveMixedPostMedia(
+          postId,
+          mediaUrl,
+          mediaType,
+          index + 1,
+          file,
+        );
+
+        mediaRecords.push(media);
+      }
+
+      // 6. Queue background post job
+      await this.enqueuePostJob(postId, userId);
+
+      // 7. Keep existing moderation enqueue logic unchanged
+      await this.enqueueModerationJob(postId, userId);
+
+      // 8. Notify connected clients about the new post
+      this.postsGateway.emitPostCreated({
+        post,
+        media: mediaRecords,
+      });
+
+      // 9. Notify accepted connections
+      await this.notificationsService.notifyAcceptedConnectionsAboutPost(
+        userId,
+        postId,
+      );
+
+      // 10. Return response
+      return {
+        success: true,
+        message: 'Post created successfully with multiple media',
+        post,
+        media: mediaRecords,
+        skills,
+      };
+
+    } catch (error) {
+      console.error(
+        'Create post with multiple media failed:',
+        error,
+      );
+
+      throw new InternalServerErrorException(
+        'Post was created, but media upload, saving or job queuing failed',
+      );
+    }
+  }
+
 
 
   private async getPersonalizedFeedSkillIds(
@@ -1927,7 +2147,10 @@ export class PostsService {
       postIds.length > 0
         ? await this.prisma.client.orm.public.PostMedia
           .where((item) => item.postId.in(postIds))
-          .orderBy((item) => item.position.asc())
+          .orderBy([
+            (item) => item.position.asc(),
+            (item) => item.sequence.asc(),
+          ])
           .all()
         : [];
 
@@ -2094,7 +2317,10 @@ export class PostsService {
       ? await this.prisma.client.orm.public.PostMedia
         .where((item) => item.postId.in(postIds))
         .where((item) => item.mediaType.eq(mediaType))
-        .orderBy((item) => item.position.asc())
+        .orderBy([
+          (item) => item.position.asc(),
+          (item) => item.sequence.asc(),
+        ])
         .all()
       : [];
 
@@ -2833,7 +3059,10 @@ export class PostsService {
     const media = postIds.length > 0
       ? await this.prisma.client.orm.public.PostMedia
         .where((item) => item.postId.in(postIds))
-        .orderBy((item) => item.position.asc())
+        .orderBy([
+          (item) => item.position.asc(),
+          (item) => item.sequence.asc(),
+        ])
         .all()
       : [];
 
@@ -3153,7 +3382,10 @@ export class PostsService {
     const media =
       await this.prisma.client.orm.public.PostMedia
         .where((item: any) => item.postId.in(postIds))
-        .orderBy((item: any) => item.position.asc())
+        .orderBy([
+          (item) => item.position.asc(),
+          (item) => item.sequence.asc(),
+        ])
         .all();
 
     // 8. Calculate relative time
@@ -3313,7 +3545,10 @@ export class PostsService {
 
       this.prisma.client.orm.public.PostMedia
         .where((item: any) => item.postId.in(postIds))
-        .orderBy((item: any) => item.position.asc())
+        .orderBy([
+          (item) => item.position.asc(),
+          (item) => item.sequence.asc(),
+        ])
         .all(),
 
       this.prisma.client.orm.public.PostReaction
@@ -3468,7 +3703,6 @@ export class PostsService {
     const post = await this.prisma.client.orm.public.Post
       .where({
         id: postId,
-        userId,
         deletedAt: null,
       })
       .first();
@@ -3578,7 +3812,10 @@ export class PostsService {
     // Fetch post media.
     const media = await this.prisma.client.orm.public.PostMedia
       .where({ postId })
-      .orderBy((item) => item.position.asc())
+      .orderBy([
+        (item) => item.position.asc(),
+        (item) => item.sequence.asc(),
+      ])
       .all();
 
     // Fetch post skills.

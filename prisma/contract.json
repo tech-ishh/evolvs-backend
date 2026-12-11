@@ -744,7 +744,23 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "userIdentities": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "collegeId"
+                  ]
+                },
+                "to": {
+                  "model": "UserIdentity",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "createdAt": {
@@ -2630,6 +2646,13 @@
                   "kind": "scalar"
                 }
               },
+              "sequence": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "thumbnailUrl": {
                 "nullable": true,
                 "type": {
@@ -2681,6 +2704,9 @@
                 },
                 "postId": {
                   "column": "postId"
+                },
+                "sequence": {
+                  "column": "sequence"
                 },
                 "thumbnailUrl": {
                   "column": "thumbnailUrl"
@@ -2968,7 +2994,23 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "userIdentities": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "schoolId"
+                  ]
+                },
+                "to": {
+                  "model": "UserIdentity",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "block": {
@@ -3709,6 +3751,13 @@
           },
           "UserIdentity": {
             "fields": {
+              "collegeId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -3744,6 +3793,13 @@
                   "kind": "scalar"
                 }
               },
+              "schoolId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "userId": {
                 "nullable": false,
                 "type": {
@@ -3753,6 +3809,22 @@
               }
             },
             "relations": {
+              "college": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "collegeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "College",
+                  "namespace": "public"
+                }
+              },
               "identityCategoryPlatform": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -3785,6 +3857,22 @@
                   "namespace": "public"
                 }
               },
+              "school": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "schoolId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "School",
+                  "namespace": "public"
+                }
+              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -3804,6 +3892,9 @@
             },
             "storage": {
               "fields": {
+                "collegeId": {
+                  "column": "collegeId"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -3818,6 +3909,9 @@
                 },
                 "isPrimary": {
                   "column": "isPrimary"
+                },
+                "schoolId": {
+                  "column": "schoolId"
                 },
                 "userId": {
                   "column": "userId"
@@ -6634,6 +6728,15 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
+                "sequence": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
                 "thumbnailUrl": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
@@ -6675,6 +6778,15 @@
                   ],
                   "name": "PostMedia_postId_position_idx_89272d53",
                   "prefix": "PostMedia_postId_position_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "postId",
+                    "sequence"
+                  ],
+                  "name": "PostMedia_postId_sequence_idx_2ffe702f",
+                  "prefix": "PostMedia_postId_sequence_idx",
                   "unique": false
                 }
               ],
@@ -7378,6 +7490,11 @@
             },
             "UserIdentity": {
               "columns": {
+                "collegeId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "default": {
@@ -7414,6 +7531,11 @@
                   },
                   "nativeType": "bool",
                   "nullable": false
+                },
+                "schoolId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
                 },
                 "userId": {
                   "codecId": "pg/int4@1",
@@ -7471,9 +7593,51 @@
                     "namespaceId": "public",
                     "tableName": "IdentityCategoryPlatform"
                   }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "collegeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UserIdentity"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "College"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "schoolId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UserIdentity"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "School"
+                  }
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "collegeId"
+                  ],
+                  "name": "UserIdentity_collegeId_idx_3772120b",
+                  "prefix": "UserIdentity_collegeId_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "identityCategoryPlatformId"
@@ -7488,6 +7652,14 @@
                   ],
                   "name": "UserIdentity_identityTypeId_idx_9456f122",
                   "prefix": "UserIdentity_identityTypeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "schoolId"
+                  ],
+                  "name": "UserIdentity_schoolId_idx_82b454d7",
+                  "prefix": "UserIdentity_schoolId_idx",
                   "unique": false
                 },
                 {
@@ -8548,7 +8720,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "afefa8a29adf4f10996344830c8d0e3ffecbdeebbe6618763f2a91bddeba7230"
+    "storageHash": "a8e3ed99333e491b9bd2627f9d29d7eea6b9213a25be85078d05d61f5be54901"
   },
   "execution": {
     "executionHash": "196387b01dece1129f6476476b04b11d4e224c18f2c12fe1b5c566263f8eb033",

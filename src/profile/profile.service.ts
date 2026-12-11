@@ -158,6 +158,7 @@ export class ProfileService {
         countryCode: dto.countryCode,
         ageRange: dto.ageRange,
         bio: dto.bio,
+        gender: dto.gender ?? null,
       });
 
     // Save identities

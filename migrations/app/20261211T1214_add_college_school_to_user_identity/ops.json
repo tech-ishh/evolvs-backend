@@ -1,0 +1,248 @@
+[
+  {
+    "id": "column.public.UserIdentity.collegeId",
+    "label": "Add column \"collegeId\" to \"UserIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "collegeId",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"collegeId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserIdentity",
+          "collegeId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"collegeId\"",
+        "sql": "ALTER TABLE \"public\".\"UserIdentity\" ADD COLUMN \"collegeId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"collegeId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserIdentity",
+          "collegeId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.UserIdentity.schoolId",
+    "label": "Add column \"schoolId\" to \"UserIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "schoolId",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"schoolId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserIdentity",
+          "schoolId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"schoolId\"",
+        "sql": "ALTER TABLE \"public\".\"UserIdentity\" ADD COLUMN \"schoolId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"schoolId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserIdentity",
+          "schoolId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.UserIdentity.UserIdentity_collegeId_idx_3772120b",
+    "label": "Create index \"UserIdentity_collegeId_idx_3772120b\" on \"UserIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "UserIdentity_collegeId_idx_3772120b",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"UserIdentity_collegeId_idx_3772120b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserIdentity_collegeId_idx_3772120b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"UserIdentity_collegeId_idx_3772120b\"",
+        "sql": "CREATE INDEX \"UserIdentity_collegeId_idx_3772120b\" ON \"public\".\"UserIdentity\" (\"collegeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"UserIdentity_collegeId_idx_3772120b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserIdentity_collegeId_idx_3772120b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.UserIdentity.UserIdentity_schoolId_idx_82b454d7",
+    "label": "Create index \"UserIdentity_schoolId_idx_82b454d7\" on \"UserIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "UserIdentity_schoolId_idx_82b454d7",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"UserIdentity_schoolId_idx_82b454d7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserIdentity_schoolId_idx_82b454d7\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"UserIdentity_schoolId_idx_82b454d7\"",
+        "sql": "CREATE INDEX \"UserIdentity_schoolId_idx_82b454d7\" ON \"public\".\"UserIdentity\" (\"schoolId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"UserIdentity_schoolId_idx_82b454d7\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserIdentity_schoolId_idx_82b454d7\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.UserIdentity.UserIdentity_collegeId_fkey",
+    "label": "Add foreign key \"UserIdentity_collegeId_fkey\" on \"UserIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "UserIdentity_collegeId_fkey",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"UserIdentity_collegeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserIdentity_collegeId_fkey",
+          "public",
+          "\"public\".\"UserIdentity\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"UserIdentity_collegeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"UserIdentity\"\nADD CONSTRAINT \"UserIdentity_collegeId_fkey\"\nFOREIGN KEY (\"collegeId\")\nREFERENCES \"public\".\"College\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"UserIdentity_collegeId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserIdentity_collegeId_fkey",
+          "public",
+          "\"public\".\"UserIdentity\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.UserIdentity.UserIdentity_schoolId_fkey",
+    "label": "Add foreign key \"UserIdentity_schoolId_fkey\" on \"UserIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "UserIdentity_schoolId_fkey",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"UserIdentity_schoolId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserIdentity_schoolId_fkey",
+          "public",
+          "\"public\".\"UserIdentity\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"UserIdentity_schoolId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"UserIdentity\"\nADD CONSTRAINT \"UserIdentity_schoolId_fkey\"\nFOREIGN KEY (\"schoolId\")\nREFERENCES \"public\".\"School\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"UserIdentity_schoolId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserIdentity_schoolId_fkey",
+          "public",
+          "\"public\".\"UserIdentity\""
+        ]
+      }
+    ]
+  }
+]

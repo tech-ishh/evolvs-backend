@@ -1,0 +1,83 @@
+[
+  {
+    "id": "column.public.PostMedia.sequence",
+    "label": "Add column \"sequence\" to \"PostMedia\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "sequence",
+        "table": "PostMedia"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"sequence\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "PostMedia",
+          "sequence"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"sequence\"",
+        "sql": "ALTER TABLE \"public\".\"PostMedia\" ADD COLUMN \"sequence\" int4 DEFAULT 1 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"sequence\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "PostMedia",
+          "sequence"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PostMedia.PostMedia_postId_sequence_idx_2ffe702f",
+    "label": "Create index \"PostMedia_postId_sequence_idx_2ffe702f\" on \"PostMedia\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PostMedia_postId_sequence_idx_2ffe702f",
+        "table": "PostMedia"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PostMedia_postId_sequence_idx_2ffe702f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PostMedia_postId_sequence_idx_2ffe702f\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PostMedia_postId_sequence_idx_2ffe702f\"",
+        "sql": "CREATE INDEX \"PostMedia_postId_sequence_idx_2ffe702f\" ON \"public\".\"PostMedia\" (\"postId\", \"sequence\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PostMedia_postId_sequence_idx_2ffe702f\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PostMedia_postId_sequence_idx_2ffe702f\""
+        ]
+      }
+    ]
+  }
+]

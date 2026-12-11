@@ -12,12 +12,13 @@ import {
     Body,
     UnauthorizedException,
     BadRequestException,
+    UploadedFiles,
 } from '@nestjs/common';
 
 import { Put } from '@nestjs/common';
 import { Delete } from '@nestjs/common';
 
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 
 import { PostsService } from './posts.service';
@@ -202,6 +203,39 @@ export class PostsController {
             Number(userId),
             caption,
             file,
+            this.parseSkillIds(skillIds),
+        );
+    }
+
+    // =====================================
+    // CREATE POST WITH MULTIPLE MEDIA
+    // =====================================
+
+    @UseGuards(JwtAuthGuard)
+    @Post('multiple-media')
+    @UseInterceptors(
+        FilesInterceptor('files', undefined, {
+            storage: memoryStorage(),
+        }),
+    )
+    async createPostWithMultipleMedia(
+        @Body('caption') caption: string,
+        @Body('skillIds') skillIds: string,
+        @UploadedFiles() files: Express.Multer.File[],
+        @Req() req: any,
+    ) {
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            throw new UnauthorizedException(
+                'Authenticated user not found',
+            );
+        }
+
+        return this.postsService.createPostWithMultipleMedia(
+            Number(userId),
+            caption,
+            files,
             this.parseSkillIds(skillIds),
         );
     }

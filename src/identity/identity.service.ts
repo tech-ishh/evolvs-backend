@@ -227,4 +227,96 @@ export class IdentityService {
             },
         };
     }
+
+    async selectUserCollege(userId: number, collegeId: string) {
+        // 1. Check college exists
+        const college = await this.prisma.client.orm.public.College
+            .where({ id: collegeId })
+            .first();
+
+        if (!college) {
+            throw new Error('College not found');
+        }
+
+        // 2. Find Student identity type
+        const studentIdentityType =
+            await this.prisma.client.orm.public.IdentityType
+                .where({ slug: 'student', isActive: true })
+                .first();
+
+        if (!studentIdentityType) {
+            throw new Error('Student identity type not found');
+        }
+
+        // 3. Check existing Student identity
+        const existingIdentity =
+            await this.prisma.client.orm.public.UserIdentity
+                .where({
+                    userId,
+                    identityTypeId: studentIdentityType.id,
+                })
+                .first();
+
+        // 4. Update or create Student identity
+        if (existingIdentity) {
+            return await this.prisma.client.orm.public.UserIdentity
+                .where({ id: existingIdentity.id, userId })
+                .update({ collegeId });
+        }
+
+        return await this.prisma.client.orm.public.UserIdentity.create({
+            userId,
+            identityTypeId: studentIdentityType.id,
+            collegeId,
+            isPrimary: false,
+        });
+    }
+
+    // =====================================
+    // GET USER COLLEGE
+    // =====================================
+
+    async getUserCollege(userId: number) {
+        // 1. Find Student identity type
+        const studentIdentityType =
+            await this.prisma.client.orm.public.IdentityType
+                .where({
+                    slug: 'student',
+                    isActive: true,
+                })
+                .first();
+
+        if (!studentIdentityType) {
+            throw new Error('Student identity type not found');
+        }
+
+        // 2. Find user's Student identity
+        const userIdentity =
+            await this.prisma.client.orm.public.UserIdentity
+                .where({
+                    userId,
+                    identityTypeId: studentIdentityType.id,
+                })
+                .first();
+
+        if (!userIdentity || !userIdentity.collegeId) {
+            return {
+                message: 'No college selected',
+                college: null,
+            };
+        }
+
+        // 3. Get selected College
+        const college =
+            await this.prisma.client.orm.public.College
+                .where({
+                    id: userIdentity.collegeId,
+                })
+                .first();
+
+        return {
+            college,
+        };
+    }
+    
 }

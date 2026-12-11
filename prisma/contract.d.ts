@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'afefa8a29adf4f10996344830c8d0e3ffecbdeebbe6618763f2a91bddeba7230'>;
+  StorageHashBase<'a8e3ed99333e491b9bd2627f9d29d7eea6b9213a25be85078d05d61f5be54901'>;
 export type ExecutionHash =
   ExecutionHashBase<'196387b01dece1129f6476476b04b11d4e224c18f2c12fe1b5c566263f8eb033'>;
 export type ProfileHash =
@@ -428,6 +428,7 @@ export type FieldOutputTypes = {
       readonly metadata: CodecTypes['pg/json@1']['output'] | null;
       readonly position: CodecTypes['pg/int4@1']['output'];
       readonly postId: CodecTypes['pg/int4@1']['output'];
+      readonly sequence: CodecTypes['pg/int4@1']['output'];
       readonly thumbnailUrl: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly PostReaction: {
@@ -495,11 +496,13 @@ export type FieldOutputTypes = {
       readonly userId: CodecTypes['pg/int4@1']['output'];
     };
     readonly UserIdentity: {
+      readonly collegeId: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly identityCategoryPlatformId: CodecTypes['pg/int4@1']['output'] | null;
       readonly identityTypeId: CodecTypes['pg/int4@1']['output'];
       readonly isPrimary: CodecTypes['pg/bool@1']['output'];
+      readonly schoolId: CodecTypes['pg/text@1']['output'] | null;
       readonly userId: CodecTypes['pg/int4@1']['output'];
     };
     readonly UserLoginSession: {
@@ -752,6 +755,7 @@ export type FieldInputTypes = {
       readonly metadata: CodecTypes['pg/json@1']['input'] | null;
       readonly position: CodecTypes['pg/int4@1']['input'];
       readonly postId: CodecTypes['pg/int4@1']['input'];
+      readonly sequence: CodecTypes['pg/int4@1']['input'];
       readonly thumbnailUrl: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly PostReaction: {
@@ -819,11 +823,13 @@ export type FieldInputTypes = {
       readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly UserIdentity: {
+      readonly collegeId: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly identityCategoryPlatformId: CodecTypes['pg/int4@1']['input'] | null;
       readonly identityTypeId: CodecTypes['pg/int4@1']['input'];
       readonly isPrimary: CodecTypes['pg/bool@1']['input'];
+      readonly schoolId: CodecTypes['pg/text@1']['input'] | null;
       readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly UserLoginSession: {
@@ -1076,6 +1082,7 @@ export type StorageColumnTypes = {
       readonly metadata: CodecTypes['pg/json@1']['output'] | null;
       readonly position: CodecTypes['pg/int4@1']['output'];
       readonly postId: CodecTypes['pg/int4@1']['output'];
+      readonly sequence: CodecTypes['pg/int4@1']['output'];
       readonly thumbnailUrl: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly PostReaction: {
@@ -1143,11 +1150,13 @@ export type StorageColumnTypes = {
       readonly userId: CodecTypes['pg/int4@1']['output'];
     };
     readonly UserIdentity: {
+      readonly collegeId: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly identityCategoryPlatformId: CodecTypes['pg/int4@1']['output'] | null;
       readonly identityTypeId: CodecTypes['pg/int4@1']['output'];
       readonly isPrimary: CodecTypes['pg/bool@1']['output'];
+      readonly schoolId: CodecTypes['pg/text@1']['output'] | null;
       readonly userId: CodecTypes['pg/int4@1']['output'];
     };
     readonly UserLoginSession: {
@@ -1400,6 +1409,7 @@ export type StorageColumnInputTypes = {
       readonly metadata: CodecTypes['pg/json@1']['input'] | null;
       readonly position: CodecTypes['pg/int4@1']['input'];
       readonly postId: CodecTypes['pg/int4@1']['input'];
+      readonly sequence: CodecTypes['pg/int4@1']['input'];
       readonly thumbnailUrl: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly PostReaction: {
@@ -1467,11 +1477,13 @@ export type StorageColumnInputTypes = {
       readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly UserIdentity: {
+      readonly collegeId: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly identityCategoryPlatformId: CodecTypes['pg/int4@1']['input'] | null;
       readonly identityTypeId: CodecTypes['pg/int4@1']['input'];
       readonly isPrimary: CodecTypes['pg/bool@1']['input'];
+      readonly schoolId: CodecTypes['pg/text@1']['input'] | null;
       readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly UserLoginSession: {
@@ -1577,7 +1589,8 @@ export namespace Models {
     slug: CodecTypes['pg/text@1']['output'];
     sourceId: CodecTypes['pg/text@1']['output'] | null;
     updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
-    readonly [RelationKeys]?: never;
+    userIdentities: public_UserIdentity[];
+    readonly [RelationKeys]?: 'userIdentities';
   };
   export type public_Comment = {
     content: CodecTypes['pg/text@1']['output'];
@@ -1784,6 +1797,7 @@ export namespace Models {
     metadata: CodecTypes['pg/json@1']['output'] | null;
     position: CodecTypes['pg/int4@1']['output'];
     postId: CodecTypes['pg/int4@1']['output'];
+    sequence: CodecTypes['pg/int4@1']['output'];
     thumbnailUrl: CodecTypes['pg/text@1']['output'] | null;
     post: public_Post;
     readonly [RelationKeys]?: 'post';
@@ -1821,7 +1835,8 @@ export namespace Models {
     state: CodecTypes['pg/text@1']['output'] | null;
     udiseCode: CodecTypes['pg/text@1']['output'] | null;
     updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
-    readonly [RelationKeys]?: never;
+    userIdentities: public_UserIdentity[];
+    readonly [RelationKeys]?: 'userIdentities';
   };
   export type public_Skill = {
     categoryId: CodecTypes['pg/int4@1']['output'];
@@ -1905,16 +1920,21 @@ export namespace Models {
     readonly [RelationKeys]?: 'skill' | 'user';
   };
   export type public_UserIdentity = {
+    collegeId: CodecTypes['pg/text@1']['output'] | null;
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     id: CodecTypes['pg/int4@1']['output'];
     identityCategoryPlatformId: CodecTypes['pg/int4@1']['output'] | null;
     identityTypeId: CodecTypes['pg/int4@1']['output'];
     isPrimary: CodecTypes['pg/bool@1']['output'];
+    schoolId: CodecTypes['pg/text@1']['output'] | null;
     userId: CodecTypes['pg/int4@1']['output'];
+    college: public_College | null;
     identityCategoryPlatform: public_IdentityCategoryPlatform | null;
     identityType: public_IdentityType;
+    school: public_School | null;
     user: public_User;
-    readonly [RelationKeys]?: 'identityCategoryPlatform' | 'identityType' | 'user';
+    readonly [RelationKeys]?:
+      'college' | 'identityCategoryPlatform' | 'identityType' | 'school' | 'user';
   };
   export type public_UserLoginSession = {
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -3476,6 +3496,15 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
                 };
+                readonly sequence: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1>;
+                  };
+                };
                 readonly thumbnailUrl: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -3495,6 +3524,12 @@ type ContractBase = Omit<
                   readonly name: 'PostMedia_postId_position_idx_89272d53';
                   readonly prefix: 'PostMedia_postId_position_idx';
                   readonly columns: readonly ['postId', 'position'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'PostMedia_postId_sequence_idx_2ffe702f';
+                  readonly prefix: 'PostMedia_postId_sequence_idx';
+                  readonly columns: readonly ['postId', 'sequence'];
                   readonly unique: false;
                 },
               ];
@@ -4031,6 +4066,11 @@ type ContractBase = Omit<
             };
             readonly UserIdentity: {
               columns: {
+                readonly collegeId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
                 readonly createdAt: {
                   readonly nativeType: 'timestamptz';
                   readonly codecId: 'pg/timestamptz-temporal@1';
@@ -4065,6 +4105,11 @@ type ContractBase = Omit<
                     readonly value: DefaultLiteralValue<'pg/bool@1', false>;
                   };
                 };
+                readonly schoolId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
                 readonly userId: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
@@ -4075,6 +4120,12 @@ type ContractBase = Omit<
               uniques: readonly [{ readonly columns: readonly ['userId', 'identityTypeId'] }];
               indexes: readonly [
                 {
+                  readonly name: 'UserIdentity_collegeId_idx_3772120b';
+                  readonly prefix: 'UserIdentity_collegeId_idx';
+                  readonly columns: readonly ['collegeId'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'UserIdentity_identityCategoryPlatformId_idx_a2c32265';
                   readonly prefix: 'UserIdentity_identityCategoryPlatformId_idx';
                   readonly columns: readonly ['identityCategoryPlatformId'];
@@ -4084,6 +4135,12 @@ type ContractBase = Omit<
                   readonly name: 'UserIdentity_identityTypeId_idx_9456f122';
                   readonly prefix: 'UserIdentity_identityTypeId_idx';
                   readonly columns: readonly ['identityTypeId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'UserIdentity_schoolId_idx_82b454d7';
+                  readonly prefix: 'UserIdentity_schoolId_idx';
+                  readonly columns: readonly ['schoolId'];
                   readonly unique: false;
                 },
                 {
@@ -4127,6 +4184,30 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'IdentityCategoryPlatform';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UserIdentity';
+                    readonly columns: readonly ['collegeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'College';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UserIdentity';
+                    readonly columns: readonly ['schoolId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'School';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -5091,7 +5172,19 @@ type ContractBase = Omit<
                 };
               };
             };
-            readonly relations: Record<string, never>;
+            readonly relations: {
+              readonly userIdentities: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserIdentity';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['collegeId'];
+                };
+              };
+            };
             readonly storage: {
               readonly table: 'College';
               readonly namespaceId: 'public';
@@ -6280,6 +6373,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly sequence: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly thumbnailUrl: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -6308,6 +6405,7 @@ type ContractBase = Omit<
                 readonly metadata: { readonly column: 'metadata' };
                 readonly position: { readonly column: 'position' };
                 readonly postId: { readonly column: 'postId' };
+                readonly sequence: { readonly column: 'sequence' };
                 readonly thumbnailUrl: { readonly column: 'thumbnailUrl' };
               };
             };
@@ -6487,7 +6585,19 @@ type ContractBase = Omit<
                 };
               };
             };
-            readonly relations: Record<string, never>;
+            readonly relations: {
+              readonly userIdentities: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserIdentity';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['schoolId'];
+                };
+              };
+            };
             readonly storage: {
               readonly table: 'School';
               readonly namespaceId: 'public';
@@ -6981,6 +7091,10 @@ type ContractBase = Omit<
           };
           readonly UserIdentity: {
             readonly fields: {
+              readonly collegeId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -7004,12 +7118,28 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
+              readonly schoolId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly userId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
             };
             readonly relations: {
+              readonly college: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'College';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['collegeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly identityCategoryPlatform: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -7034,6 +7164,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly school: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'School';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['schoolId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly user: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';
@@ -7048,6 +7190,7 @@ type ContractBase = Omit<
               readonly table: 'UserIdentity';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly collegeId: { readonly column: 'collegeId' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
                 readonly identityCategoryPlatformId: {
@@ -7055,6 +7198,7 @@ type ContractBase = Omit<
                 };
                 readonly identityTypeId: { readonly column: 'identityTypeId' };
                 readonly isPrimary: { readonly column: 'isPrimary' };
+                readonly schoolId: { readonly column: 'schoolId' };
                 readonly userId: { readonly column: 'userId' };
               };
             };

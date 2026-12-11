@@ -243,6 +243,8 @@ model College {
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
 
+  userIdentities UserIdentity[]
+
   @@index([name])
 }
 
@@ -260,6 +262,8 @@ model School {
   isActive   Boolean  @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @default(now())
+
+  userIdentities UserIdentity[]
 
   @@index([district])
   @@index([name])
@@ -281,6 +285,23 @@ identityCategoryPlatform IdentityCategoryPlatform? @relation(
   fields: [identityCategoryPlatformId],
   references: [id]
 )
+
+collegeId String?
+college   College? @relation(
+  fields: [collegeId],
+  references: [id],
+  onDelete: SetNull
+)
+
+schoolId String?
+school   School? @relation(
+  fields: [schoolId],
+  references: [id],
+  onDelete: SetNull
+)
+
+  @@index([collegeId])
+  @@index([schoolId])
 
   @@unique([userId, identityTypeId])
   @@index([userId])
@@ -445,12 +466,14 @@ model PostMedia {
   thumbnailUrl String?
   altText      String?
   position     Int       @default(0)
+  sequence     Int       @default(1)
   metadata     Json?
   createdAt    DateTime  @default(now())
 
   post         Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@index([postId, position])
+  @@index([postId, sequence])
 }
 
 // ========================================
