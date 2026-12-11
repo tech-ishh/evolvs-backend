@@ -630,4 +630,39 @@ export class PostsController {
         return this.postsService.getTrendingPosts();
     }
 
+    // =====================================
+    // CREATE POST SHARE LINK
+    // =====================================
+
+    @UseGuards(JwtAuthGuard)
+    @Post(':postId/share-link')
+    async createPostShareLink(
+        @Param('postId', ParseIntPipe) postId: number,
+        @Req() req: any,
+    ) {
+        const userId = Number(req.user?.userId);
+
+        if (!Number.isInteger(userId) || userId <= 0) {
+            throw new UnauthorizedException(
+                'Invalid authenticated user',
+            );
+        }
+
+        return this.postsService.createPostShareLink(
+            postId,
+            userId,
+        );
+    }
+
+    // =====================================
+    // GET SHARED POST
+    // =====================================
+
+    @Get('share/:token')
+    async getSharedPost(
+        @Param('token') token: string,
+    ) {
+        return this.postsService.getSharedPost(token);
+    }
+
 }

@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'286c39447006f0f1cc9fdf0afa06c012293ef5c35673b10b3afa21a7ad075d52'>;
+  StorageHashBase<'afefa8a29adf4f10996344830c8d0e3ffecbdeebbe6618763f2a91bddeba7230'>;
 export type ExecutionHash =
   ExecutionHashBase<'196387b01dece1129f6476476b04b11d4e224c18f2c12fe1b5c566263f8eb033'>;
 export type ProfileHash =
@@ -354,7 +354,21 @@ export type FieldOutputTypes = {
       readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly isRead: CodecTypes['pg/bool@1']['output'];
+      readonly messageType: 'TEXT' | 'IMAGE' | 'VIDEO' | 'DOCUMENT';
       readonly senderId: CodecTypes['pg/int4@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    };
+    readonly MessageAttachment: {
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly fileName: CodecTypes['pg/text@1']['output'];
+      readonly fileSize: CodecTypes['pg/int8@1']['output'];
+      readonly fileUrl: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT';
+      readonly messageId: CodecTypes['pg/int4@1']['output'];
+      readonly mimeType: CodecTypes['pg/text@1']['output'];
+      readonly publicId: CodecTypes['pg/text@1']['output'];
+      readonly thumbnailUrl: CodecTypes['pg/text@1']['output'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
     readonly ModerationResult: {
@@ -520,6 +534,7 @@ export type FieldOutputTypes = {
       readonly bio: CodecTypes['pg/text@1']['output'] | null;
       readonly countryCode: CodecTypes['pg/text@1']['output'];
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
@@ -663,7 +678,21 @@ export type FieldInputTypes = {
       readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly isRead: CodecTypes['pg/bool@1']['input'];
+      readonly messageType: 'TEXT' | 'IMAGE' | 'VIDEO' | 'DOCUMENT';
       readonly senderId: CodecTypes['pg/int4@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+    };
+    readonly MessageAttachment: {
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly fileName: CodecTypes['pg/text@1']['input'];
+      readonly fileSize: CodecTypes['pg/int8@1']['input'];
+      readonly fileUrl: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT';
+      readonly messageId: CodecTypes['pg/int4@1']['input'];
+      readonly mimeType: CodecTypes['pg/text@1']['input'];
+      readonly publicId: CodecTypes['pg/text@1']['input'];
+      readonly thumbnailUrl: CodecTypes['pg/text@1']['input'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
     readonly ModerationResult: {
@@ -829,6 +858,7 @@ export type FieldInputTypes = {
       readonly bio: CodecTypes['pg/text@1']['input'] | null;
       readonly countryCode: CodecTypes['pg/text@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly userId: CodecTypes['pg/int4@1']['input'];
@@ -972,7 +1002,21 @@ export type StorageColumnTypes = {
       readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly isRead: CodecTypes['pg/bool@1']['output'];
+      readonly messageType: 'TEXT' | 'IMAGE' | 'VIDEO' | 'DOCUMENT';
       readonly senderId: CodecTypes['pg/int4@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    };
+    readonly MessageAttachment: {
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly fileName: CodecTypes['pg/text@1']['output'];
+      readonly fileSize: CodecTypes['pg/int8@1']['output'];
+      readonly fileUrl: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT';
+      readonly messageId: CodecTypes['pg/int4@1']['output'];
+      readonly mimeType: CodecTypes['pg/text@1']['output'];
+      readonly publicId: CodecTypes['pg/text@1']['output'];
+      readonly thumbnailUrl: CodecTypes['pg/text@1']['output'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
     readonly ModerationResult: {
@@ -1138,6 +1182,7 @@ export type StorageColumnTypes = {
       readonly bio: CodecTypes['pg/text@1']['output'] | null;
       readonly countryCode: CodecTypes['pg/text@1']['output'];
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
@@ -1281,7 +1326,21 @@ export type StorageColumnInputTypes = {
       readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly isRead: CodecTypes['pg/bool@1']['input'];
+      readonly messageType: 'TEXT' | 'IMAGE' | 'VIDEO' | 'DOCUMENT';
       readonly senderId: CodecTypes['pg/int4@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+    };
+    readonly MessageAttachment: {
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly fileName: CodecTypes['pg/text@1']['input'];
+      readonly fileSize: CodecTypes['pg/int8@1']['input'];
+      readonly fileUrl: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT';
+      readonly messageId: CodecTypes['pg/int4@1']['input'];
+      readonly mimeType: CodecTypes['pg/text@1']['input'];
+      readonly publicId: CodecTypes['pg/text@1']['input'];
+      readonly thumbnailUrl: CodecTypes['pg/text@1']['input'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
     readonly ModerationResult: {
@@ -1447,6 +1506,7 @@ export type StorageColumnInputTypes = {
       readonly bio: CodecTypes['pg/text@1']['input'] | null;
       readonly countryCode: CodecTypes['pg/text@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly userId: CodecTypes['pg/int4@1']['input'];
@@ -1619,11 +1679,28 @@ export namespace Models {
     deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
     id: CodecTypes['pg/int4@1']['output'];
     isRead: CodecTypes['pg/bool@1']['output'];
+    messageType: 'TEXT' | 'IMAGE' | 'VIDEO' | 'DOCUMENT';
     senderId: CodecTypes['pg/int4@1']['output'];
     updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    attachment: public_MessageAttachment | null;
     conversation: public_Conversation;
     sender: public_User;
-    readonly [RelationKeys]?: 'conversation' | 'sender';
+    readonly [RelationKeys]?: 'attachment' | 'conversation' | 'sender';
+  };
+  export type public_MessageAttachment = {
+    createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    fileName: CodecTypes['pg/text@1']['output'];
+    fileSize: CodecTypes['pg/int8@1']['output'];
+    fileUrl: CodecTypes['pg/text@1']['output'];
+    id: CodecTypes['pg/int4@1']['output'];
+    mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT';
+    messageId: CodecTypes['pg/int4@1']['output'];
+    mimeType: CodecTypes['pg/text@1']['output'];
+    publicId: CodecTypes['pg/text@1']['output'];
+    thumbnailUrl: CodecTypes['pg/text@1']['output'] | null;
+    updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    message: public_Message;
+    readonly [RelationKeys]?: 'message';
   };
   export type public_ModerationResult = {
     categories: CodecTypes['pg/json@1']['output'] | null;
@@ -1876,6 +1953,7 @@ export namespace Models {
     bio: CodecTypes['pg/text@1']['output'] | null;
     countryCode: CodecTypes['pg/text@1']['output'];
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
     id: CodecTypes['pg/int4@1']['output'];
     updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     userId: CodecTypes['pg/int4@1']['output'];
@@ -1938,6 +2016,7 @@ export declare const models: {
     IdentityPlatform: Models.public_IdentityPlatform;
     IdentityType: Models.public_IdentityType;
     Message: Models.public_Message;
+    MessageAttachment: Models.public_MessageAttachment;
     ModerationResult: Models.public_ModerationResult;
     Notification: Models.public_Notification;
     Post: Models.public_Post;
@@ -2828,6 +2907,15 @@ type ContractBase = Omit<
                     readonly value: DefaultLiteralValue<'pg/bool@1', false>;
                   };
                 };
+                readonly messageType: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'TEXT'>;
+                  };
+                };
                 readonly senderId: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
@@ -2884,6 +2972,88 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly MessageAttachment: {
+              columns: {
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly fileName: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly fileSize: {
+                  readonly nativeType: 'int8';
+                  readonly codecId: 'pg/int8@1';
+                  readonly nullable: false;
+                };
+                readonly fileUrl: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly mediaType: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly messageId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly mimeType: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly publicId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly thumbnailUrl: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['messageId'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'MessageAttachment';
+                    readonly columns: readonly ['messageId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Message';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -4235,6 +4405,11 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                 };
+                readonly gender: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
                 readonly id: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
@@ -4584,6 +4759,10 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['VIDEO', 'TEXT', 'IMAGE', 'LONG_FORM'];
             };
+            readonly Gender: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['MALE', 'FEMALE', 'OTHER'];
+            };
             readonly LoginMethod: {
               readonly kind: 'valueSet';
               readonly values: readonly ['PASSWORD', 'EMAIL_OTP', 'GOOGLE'];
@@ -4591,6 +4770,10 @@ type ContractBase = Omit<
             readonly MediaType: {
               readonly kind: 'valueSet';
               readonly values: readonly ['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT'];
+            };
+            readonly MessageType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['TEXT', 'IMAGE', 'VIDEO', 'DOCUMENT'];
             };
             readonly ModerationStatus: {
               readonly kind: 'valueSet';
@@ -4683,6 +4866,10 @@ type ContractBase = Omit<
       readonly model: 'IdentityType';
     };
     readonly Message: { readonly namespace: 'public' & NamespaceId; readonly model: 'Message' };
+    readonly MessageAttachment: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'MessageAttachment';
+    };
     readonly ModerationResult: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ModerationResult';
@@ -5529,6 +5716,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
+              readonly messageType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly senderId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -5542,6 +5733,18 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly attachment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MessageAttachment';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['messageId'];
+                };
+              };
               readonly conversation: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -5574,7 +5777,93 @@ type ContractBase = Omit<
                 readonly deletedAt: { readonly column: 'deletedAt' };
                 readonly id: { readonly column: 'id' };
                 readonly isRead: { readonly column: 'isRead' };
+                readonly messageType: { readonly column: 'messageType' };
                 readonly senderId: { readonly column: 'senderId' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly MessageAttachment: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly fileName: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly fileSize: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8@1' };
+              };
+              readonly fileUrl: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly mediaType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly messageId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly mimeType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly publicId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly thumbnailUrl: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly message: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Message';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['messageId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'MessageAttachment';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly fileName: { readonly column: 'fileName' };
+                readonly fileSize: { readonly column: 'fileSize' };
+                readonly fileUrl: { readonly column: 'fileUrl' };
+                readonly id: { readonly column: 'id' };
+                readonly mediaType: { readonly column: 'mediaType' };
+                readonly messageId: { readonly column: 'messageId' };
+                readonly mimeType: { readonly column: 'mimeType' };
+                readonly publicId: { readonly column: 'publicId' };
+                readonly thumbnailUrl: { readonly column: 'thumbnailUrl' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
@@ -6983,6 +7272,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                 };
               };
+              readonly gender: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -7023,6 +7316,7 @@ type ContractBase = Omit<
                 readonly bio: { readonly column: 'bio' };
                 readonly countryCode: { readonly column: 'countryCode' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly gender: { readonly column: 'gender' };
                 readonly id: { readonly column: 'id' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
@@ -7289,6 +7583,14 @@ type ContractBase = Omit<
               { readonly name: 'LONG_FORM'; readonly value: 'LONG_FORM' },
             ];
           };
+          readonly Gender: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'MALE'; readonly value: 'MALE' },
+              { readonly name: 'FEMALE'; readonly value: 'FEMALE' },
+              { readonly name: 'OTHER'; readonly value: 'OTHER' },
+            ];
+          };
           readonly LoginMethod: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -7303,6 +7605,15 @@ type ContractBase = Omit<
               { readonly name: 'IMAGE'; readonly value: 'IMAGE' },
               { readonly name: 'VIDEO'; readonly value: 'VIDEO' },
               { readonly name: 'AUDIO'; readonly value: 'AUDIO' },
+              { readonly name: 'DOCUMENT'; readonly value: 'DOCUMENT' },
+            ];
+          };
+          readonly MessageType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'TEXT'; readonly value: 'TEXT' },
+              { readonly name: 'IMAGE'; readonly value: 'IMAGE' },
+              { readonly name: 'VIDEO'; readonly value: 'VIDEO' },
               { readonly name: 'DOCUMENT'; readonly value: 'DOCUMENT' },
             ];
           };

@@ -11,18 +11,21 @@ import {
   UseGuards,
   ParseIntPipe,
   DefaultValuePipe,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
 import type { Request } from 'express';
 
 import { MessagingService } from './messaging.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @Controller('messaging')
 @UseGuards(JwtAuthGuard)
 export class MessagingController {
   constructor(
     private readonly messagingService: MessagingService,
-  ) {}
+  ) { }
 
   // 1. Search accepted connections
   @Get('connections/search')
@@ -129,4 +132,31 @@ export class MessagingController {
       conversationId,
     );
   }
+
+  // 8. Send message with attachment
+  @Post('conversations/:conversationId/messages/attachment')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: 500 * 1024 * 1024, // Maximum 500 MB
+      },
+    }),
+  )
+  sendAttachment(
+    @Req() req: Request,
+    @Param('conversationId', ParseIntPipe)
+    conversationId: number,
+    @UploadedFile() file: Express.Multer.File,
+    @Body('content') content = '',
+  ) {
+    const currentUserId = Number((req as any).user.userId);
+
+    return this.messagingService.sendAttachment(
+      currentUserId,
+      conversationId,
+      file,
+      content,
+    );
+  }
+
 }

@@ -287,6 +287,12 @@ identityCategoryPlatform IdentityCategoryPlatform? @relation(
   @@index([identityTypeId])
 }
 
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
 // ========================================
 // USER PROFILE
 // ========================================
@@ -297,6 +303,7 @@ model UserProfile {
   avatarUrl   String?
   countryCode String
   ageRange    String
+  gender      Gender?
   bio         String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @default(now())
@@ -568,6 +575,8 @@ model Message {
   conversationId Int
   senderId       Int
   content        String
+  messageType    MessageType @default(TEXT)
+  attachment     MessageAttachment?
   isRead         Boolean      @default(false)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @default(now())
@@ -579,6 +588,29 @@ model Message {
 
   @@index([conversationId, createdAt])
   @@index([senderId])
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  VIDEO
+  DOCUMENT
+}
+
+model MessageAttachment {
+  id           Int       @id @default(autoincrement())
+  messageId    Int       @unique
+  mediaType    MediaType
+  fileName     String
+  fileUrl      String
+  publicId     String
+  mimeType     String
+  fileSize     BigInt
+  thumbnailUrl String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now())
+
+  message      Message   @relation(fields: [messageId], references: [id], onDelete: Cascade)
 }
 
 model ModerationResult {

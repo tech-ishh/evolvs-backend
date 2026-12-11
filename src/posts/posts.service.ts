@@ -8,6 +8,12 @@ import {
 
 } from '@nestjs/common';
 
+import {
+  createCipheriv,
+  createDecipheriv,
+  randomBytes,
+} from 'crypto';
+
 
 
 import { InjectQueue } from '@nestjs/bullmq';
@@ -40,6 +46,123 @@ export class PostsService {
 
     private readonly notificationsService: NotificationsService,
   ) { }
+
+
+  // =====================================
+  // POST SHARE ENCRYPTION
+  // =====================================
+
+  private readonly shareAlgorithm = 'aes-256-gcm';
+  private readonly shareIvLength = 12;
+  private readonly shareAuthTagLength = 16;
+
+  private getPostShareEncryptionKey(): Buffer {
+    const secret = process.env.POST_SHARE_ENCRYPTION_KEY;
+
+    if (!secret || !/^[0-9a-fA-F]{64}$/.test(secret)) {
+      throw new InternalServerErrorException(
+        'Invalid POST_SHARE_ENCRYPTION_KEY configuration',
+      );
+    }
+
+    return Buffer.from(secret, 'hex');
+  }
+
+  encryptPostId(postId: number | string): string {
+    if (
+      postId === null ||
+      postId === undefined ||
+      String(postId).trim() === ''
+    ) {
+      throw new BadRequestException('Invalid post ID');
+    }
+
+    const key = this.getPostShareEncryptionKey();
+    const iv = randomBytes(this.shareIvLength);
+
+    const cipher = createCipheriv(
+      this.shareAlgorithm,
+      key,
+      iv,
+    );
+
+    const payload = JSON.stringify({
+      postId: String(postId),
+      purpose: 'post-share',
+    });
+
+    const encrypted = Buffer.concat([
+      cipher.update(payload, 'utf8'),
+      cipher.final(),
+    ]);
+
+    const authTag = cipher.getAuthTag();
+
+    return Buffer.concat([
+      iv,
+      authTag,
+      encrypted,
+    ]).toString('base64url');
+  }
+
+  decryptPostId(token: string): string {
+    try {
+      if (!token || typeof token !== 'string') {
+        throw new Error('Invalid token');
+      }
+
+      const key = this.getPostShareEncryptionKey();
+      const data = Buffer.from(token, 'base64url');
+
+      if (
+        data.length <=
+        this.shareIvLength + this.shareAuthTagLength
+      ) {
+        throw new Error('Invalid token length');
+      }
+
+      const iv = data.subarray(0, this.shareIvLength);
+
+      const authTag = data.subarray(
+        this.shareIvLength,
+        this.shareIvLength + this.shareAuthTagLength,
+      );
+
+      const encrypted = data.subarray(
+        this.shareIvLength + this.shareAuthTagLength,
+      );
+
+      const decipher = createDecipheriv(
+        this.shareAlgorithm,
+        key,
+        iv,
+      );
+
+      decipher.setAuthTag(authTag);
+
+      const decrypted = Buffer.concat([
+        decipher.update(encrypted),
+        decipher.final(),
+      ]);
+
+      const payload = JSON.parse(decrypted.toString('utf8'));
+
+      if (
+        payload.purpose !== 'post-share' ||
+        typeof payload.postId !== 'string' ||
+        !payload.postId.trim()
+      ) {
+        throw new Error('Invalid payload');
+      }
+
+      return payload.postId;
+    } catch {
+      throw new BadRequestException(
+        'Invalid or tampered share link',
+      );
+    }
+  }
+
 
   // =====================================
   // ADD BACKGROUND JOB TO QUEUE
@@ -3323,5 +3446,208 @@ export class PostsService {
       },
     };
   }
+
+
+  // =====================================
+  // CREATE POST SHARE LINK
+  // =====================================
+
+  async createPostShareLink(
+    postId: number,
+    userId: number,
+  ) {
+    if (
+      !Number.isInteger(postId) ||
+      postId <= 0 ||
+      !Number.isInteger(userId) ||
+      userId <= 0
+    ) {
+      throw new BadRequestException('Invalid post or user ID');
+    }
+
+    const post = await this.prisma.client.orm.public.Post
+      .where({
+        id: postId,
+        userId,
+        deletedAt: null,
+      })
+      .first();
+
+    if (!post) {
+      throw new NotFoundException(
+        'Post not found or you are not the owner',
+      );
+    }
+
+    if (
+      post.status !== 'PUBLISHED' ||
+      !post.publishedAt ||
+      post.moderation_status !== 'APPROVED'
+    ) {
+      throw new BadRequestException(
+        'Only published and approved posts can be shared',
+      );
+    }
+
+    if (
+      post.visibility !== 'PUBLIC' &&
+      post.visibility !== 'CONNECTIONS'
+    ) {
+      throw new BadRequestException(
+        'This post visibility does not support sharing',
+      );
+    }
+
+    const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, '');
+
+    if (!frontendUrl) {
+      throw new InternalServerErrorException(
+        'FRONTEND_URL is not configured',
+      );
+    }
+
+    const token = this.encryptPostId(postId);
+
+    const shareUrl = `${frontendUrl}/share/post/${token}`;
+
+    return {
+      success: true,
+      message: 'Post share link generated successfully',
+      shareUrl,
+    };
+  }
+
+  // =====================================
+  // GET POST USING SHARE TOKEN
+  // =====================================
+
+  async getSharedPost(token: string) {
+    const decryptedPostId = this.decryptPostId(token);
+    const postId = Number(decryptedPostId);
+
+    if (
+      !Number.isSafeInteger(postId) ||
+      postId <= 0 ||
+      String(postId) !== decryptedPostId
+    ) {
+      throw new BadRequestException('Invalid share link');
+    }
+
+    const post = await this.prisma.client.orm.public.Post
+      .where({
+        id: postId,
+        deletedAt: null,
+      })
+      .first();
+
+    if (!post) {
+      throw new NotFoundException(
+        'Shared post not found',
+      );
+    }
+
+    // Share link does not bypass moderation or publishing rules.
+    if (
+      post.status !== 'PUBLISHED' ||
+      !post.publishedAt ||
+      post.moderation_status !== 'APPROVED'
+    ) {
+      throw new NotFoundException(
+        'This post is not available for sharing',
+      );
+    }
+
+    if (
+      post.visibility !== 'PUBLIC' &&
+      post.visibility !== 'CONNECTIONS'
+    ) {
+      throw new NotFoundException(
+        'This post is not available',
+      );
+    }
+
+    // Fetch post owner.
+    const user = await this.prisma.client.orm.public.User
+      .where({ id: post.userId })
+      .first();
+
+    const userProfile = await this.prisma.client.orm.public.UserProfile
+      .where({ userId: post.userId })
+      .first();
+
+    // Fetch post media.
+    const media = await this.prisma.client.orm.public.PostMedia
+      .where({ postId })
+      .orderBy((item) => item.position.asc())
+      .all();
+
+    // Fetch post skills.
+    const postSkills = await this.prisma.client.orm.public.PostSkill
+      .where({ postId })
+      .all();
+
+    const skillIds = [
+      ...new Set(postSkills.map((item: any) => Number(item.skillId))),
+    ];
+
+    const skills = skillIds.length > 0
+      ? await this.prisma.client.orm.public.Skill
+        .where((skill: any) => skill.id.in(skillIds))
+        .all()
+      : [];
+
+    // Fetch reactions and learning count.
+    const reactions = await this.prisma.client.orm.public.PostReaction
+      .where({ postId })
+      .all();
+
+    const learningRecords = await this.prisma.client.orm.public.PostLearning
+      .where({ postId })
+      .all();
+
+    return {
+      success: true,
+      message: 'Shared post fetched successfully',
+      data: {
+        ...post,
+
+        user: {
+          name: user?.name ?? null,
+          avatarUrl: userProfile?.avatarUrl ?? null,
+        },
+
+        media,
+
+        skills: postSkills
+          .map((postSkill: any) => {
+            const skill = skills.find(
+              (item: any) =>
+                Number(item.id) === Number(postSkill.skillId),
+            );
+
+            return skill
+              ? {
+                skillId: Number(skill.id),
+                skillName: String(skill.name),
+              }
+              : null;
+          })
+          .filter((skill) => skill !== null),
+
+        reactionCounts: {
+          APPRECIATE: reactions.filter(
+            (item) => item.reactionType === 'APPRECIATE',
+          ).length,
+
+          HELPFUL: reactions.filter(
+            (item) => item.reactionType === 'HELPFUL',
+          ).length,
+        },
+
+        learningCount: learningRecords.length,
+      },
+    };
+  }
+
 
 }

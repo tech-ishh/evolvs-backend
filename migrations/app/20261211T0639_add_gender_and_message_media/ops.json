@@ -1,0 +1,293 @@
+[
+  {
+    "id": "table.MessageAttachment",
+    "label": "Create table \"MessageAttachment\"",
+    "summary": "Creates table \"MessageAttachment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "MessageAttachment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"MessageAttachment\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"MessageAttachment\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"MessageAttachment\"",
+        "sql": "CREATE TABLE \"public\".\"MessageAttachment\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"fileName\" text NOT NULL,\n  \"fileSize\" int8 NOT NULL,\n  \"fileUrl\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"mediaType\" text NOT NULL,\n  \"messageId\" int4 NOT NULL,\n  \"mimeType\" text NOT NULL,\n  \"publicId\" text NOT NULL,\n  \"thumbnailUrl\" text,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"MessageAttachment_mediaType_check_cdf8f30c\" CHECK (\"mediaType\" IN ('IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"MessageAttachment\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"MessageAttachment\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Message.messageType",
+    "label": "Add column \"messageType\" to \"Message\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "messageType",
+        "table": "Message"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"messageType\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Message",
+          "messageType"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"messageType\"",
+        "sql": "ALTER TABLE \"public\".\"Message\" ADD COLUMN \"messageType\" text DEFAULT 'TEXT' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"messageType\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Message",
+          "messageType"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.UserProfile.gender",
+    "label": "Add column \"gender\" to \"UserProfile\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "gender",
+        "table": "UserProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"gender\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserProfile",
+          "gender"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"gender\"",
+        "sql": "ALTER TABLE \"public\".\"UserProfile\" ADD COLUMN \"gender\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"gender\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserProfile",
+          "gender"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.Message.Message_messageType_check_cda44e70",
+    "label": "Add check constraint \"Message_messageType_check_cda44e70\" on \"Message\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Message_messageType_check_cda44e70",
+        "table": "Message"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Message_messageType_check_cda44e70\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Message_messageType_check_cda44e70",
+          "public",
+          "\"public\".\"Message\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"Message_messageType_check_cda44e70\"",
+        "sql": "ALTER TABLE \"public\".\"Message\" ADD CONSTRAINT \"Message_messageType_check_cda44e70\" CHECK (\"messageType\" IN ('TEXT', 'IMAGE', 'VIDEO', 'DOCUMENT'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Message_messageType_check_cda44e70\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Message_messageType_check_cda44e70",
+          "public",
+          "\"public\".\"Message\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.MessageAttachment.MessageAttachment_messageId_key",
+    "label": "Add unique constraint on \"MessageAttachment\" (messageId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "MessageAttachment_messageId_key",
+        "table": "MessageAttachment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"MessageAttachment_messageId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "MessageAttachment_messageId_key",
+          "public",
+          "\"public\".\"MessageAttachment\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"MessageAttachment_messageId_key\"",
+        "sql": "ALTER TABLE \"public\".\"MessageAttachment\" ADD CONSTRAINT \"MessageAttachment_messageId_key\" UNIQUE (\"messageId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"MessageAttachment_messageId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "MessageAttachment_messageId_key",
+          "public",
+          "\"public\".\"MessageAttachment\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.UserProfile.UserProfile_gender_check_30490488",
+    "label": "Add check constraint \"UserProfile_gender_check_30490488\" on \"UserProfile\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "UserProfile_gender_check_30490488",
+        "table": "UserProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"UserProfile_gender_check_30490488\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserProfile_gender_check_30490488",
+          "public",
+          "\"public\".\"UserProfile\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"UserProfile_gender_check_30490488\"",
+        "sql": "ALTER TABLE \"public\".\"UserProfile\" ADD CONSTRAINT \"UserProfile_gender_check_30490488\" CHECK (\"gender\" IN ('MALE', 'FEMALE', 'OTHER'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"UserProfile_gender_check_30490488\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserProfile_gender_check_30490488",
+          "public",
+          "\"public\".\"UserProfile\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.MessageAttachment.MessageAttachment_messageId_fkey",
+    "label": "Add foreign key \"MessageAttachment_messageId_fkey\" on \"MessageAttachment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "MessageAttachment_messageId_fkey",
+        "table": "MessageAttachment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"MessageAttachment_messageId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "MessageAttachment_messageId_fkey",
+          "public",
+          "\"public\".\"MessageAttachment\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"MessageAttachment_messageId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"MessageAttachment\"\nADD CONSTRAINT \"MessageAttachment_messageId_fkey\"\nFOREIGN KEY (\"messageId\")\nREFERENCES \"public\".\"Message\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"MessageAttachment_messageId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "MessageAttachment_messageId_fkey",
+          "public",
+          "\"public\".\"MessageAttachment\""
+        ]
+      }
+    ]
+  }
+]

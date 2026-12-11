@@ -1,15 +1,21 @@
 
 import {
     Injectable,
+    Inject,
     BadRequestException,
     ForbiddenException,
     NotFoundException,
+    InternalServerErrorException,
 } from '@nestjs/common';
+
+import { extname } from 'node:path';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { Temporal } from '@js-temporal/polyfill';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PostsGateway } from '../posts/posts.gateway';
+
+import { v2 as cloudinary } from 'cloudinary';
 
 @Injectable()
 export class MessagingService {
@@ -17,6 +23,9 @@ export class MessagingService {
         private readonly prisma: PrismaService,
         private readonly notificationsService: NotificationsService,
         private readonly postsGateway: PostsGateway,
+
+        @Inject('CLOUDINARY')
+        private readonly cloudinaryClient: typeof cloudinary,
     ) { }
 
     private async getConnectionStatus(
@@ -407,6 +416,7 @@ export class MessagingService {
     }
 
     // 5. Get conversation messages
+
     async getMessages(
         currentUserId: number,
         conversationId: number,
@@ -437,14 +447,34 @@ export class MessagingService {
             .sort(
                 (a, b) =>
                     new Date(String(a.createdAt)).getTime() -
-                    new Date(String(b.createdAt)).getTime()
+                    new Date(String(b.createdAt)).getTime(),
             );
 
         const safeOffset = Math.max(0, offset);
         const safeLimit = Math.min(Math.max(1, limit), 100);
+
         const messages = filtered.slice(
             safeOffset,
             safeOffset + safeLimit,
+        );
+
+        const messagesWithAttachments = await Promise.all(
+            messages.map(async (message) => {
+                const attachment =
+                    await this.prisma.client.orm.public.MessageAttachment
+                        .where({ messageId: message.id })
+                        .first();
+
+                return {
+                    ...message,
+                    attachment: attachment
+                        ? {
+                            ...attachment,
+                            fileSize: String(attachment.fileSize),
+                        }
+                        : null,
+                };
+            }),
         );
 
         return {
@@ -452,12 +482,113 @@ export class MessagingService {
             count: filtered.length,
             limit: safeLimit,
             offset: safeOffset,
-            data: messages,
+            data: messagesWithAttachments,
+        };
+    }
+
+
+
+    async sendAttachment(
+        currentUserId: number,
+        conversationId: number,
+        file: {
+            buffer: Buffer;
+            originalname: string;
+            mimetype: string;
+            size: number;
+        },
+        content = '',
+    ) {
+        // Check conversation participant
+        await this.ensureParticipant(conversationId, currentUserId);
+
+        const text = String(content ?? '').trim();
+
+        if (text.length > 5000) {
+            throw new BadRequestException(
+                'Message cannot exceed 5000 characters',
+            );
+        }
+
+        // Upload file to Cloudinary
+        const uploadedFile = await this.uploadMessageAttachment(file);
+
+        // Create message
+        const message = await this.prisma.client.orm.public.Message.create({
+            conversationId,
+            senderId: currentUserId,
+            content: text,
+            messageType: uploadedFile.mediaType,
+        });
+
+        // Save attachment metadata
+        const attachment =
+            await this.prisma.client.orm.public.MessageAttachment.create({
+                messageId: message.id,
+                mediaType: uploadedFile.mediaType,
+                fileName: uploadedFile.fileName,
+                fileUrl: uploadedFile.fileUrl,
+                publicId: uploadedFile.publicId,
+                mimeType: uploadedFile.mimeType,
+                fileSize: uploadedFile.fileSize,
+                thumbnailUrl: uploadedFile.thumbnailUrl,
+            });
+
+        // Update conversation timestamp
+        await this.prisma.client.orm.public.Conversation
+            .where({ id: conversationId })
+            .update({ updatedAt: Temporal.Now.instant() });
+
+        // Notify receiver
+        const participants =
+            await this.getConversationParticipants(conversationId);
+
+        const receiver = participants.find(
+            (p) => Number(p.userId) !== currentUserId,
+        );
+
+        if (receiver) {
+            const receiverId = Number(receiver.userId);
+
+            this.postsGateway.emitNewMessage(receiverId, {
+                conversationId,
+                message: {
+                    id: message.id,
+                    senderId: currentUserId,
+                    content: text,
+                    messageType: uploadedFile.mediaType,
+                    attachment: {
+                        ...attachment,
+                        fileSize: String(attachment.fileSize),
+                    },
+                    createdAt: message.createdAt,
+                },
+            });
+
+            await this.notificationsService.createMessageNotification(
+                receiverId,
+                currentUserId,
+                conversationId,
+            );
+        }
+
+        return {
+            success: true,
+            message: 'Attachment sent successfully',
+            data: {
+                ...message,
+                attachment: {
+                    ...attachment,
+                    fileSize: String(attachment.fileSize),
+                },
+            },
         };
     }
 
     // 6. Send a message
 
+
+    // Send text-only message
     async sendMessage(
         currentUserId: number,
         conversationId: number,
@@ -482,7 +613,7 @@ export class MessagingService {
             );
         }
 
-        // 1. Save message in database
+        // Save text message
         const message =
             await this.prisma.client.orm.public.Message.create({
                 conversationId,
@@ -490,18 +621,18 @@ export class MessagingService {
                 content: text,
             });
 
-        // 2. Update conversation timestamp
+        // Update conversation timestamp
         await this.prisma.client.orm.public.Conversation
             .where({ id: conversationId })
             .update({
                 updatedAt: Temporal.Now.instant(),
             });
 
-        // 3. Get conversation participants
+        // Get participants
         const participants =
             await this.getConversationParticipants(conversationId);
 
-        // 4. Find receiver
+        // Find receiver
         const receiver = participants.find(
             (participant) =>
                 Number(participant.userId) !== currentUserId,
@@ -510,18 +641,20 @@ export class MessagingService {
         if (receiver) {
             const receiverId = Number(receiver.userId);
 
-            // 5. Send realtime Socket.IO event
+            // Existing Socket.IO event
             this.postsGateway.emitNewMessage(receiverId, {
                 conversationId,
                 message: {
                     id: message.id,
                     senderId: currentUserId,
                     content: text,
+                    messageType: 'TEXT',
+                    attachment: null,
                     createdAt: message.createdAt,
                 },
             });
 
-            // 6. Create existing notification
+            // Existing notification
             await this.notificationsService.createMessageNotification(
                 receiverId,
                 currentUserId,
@@ -532,10 +665,13 @@ export class MessagingService {
         return {
             success: true,
             message: 'Message sent successfully',
-            data: message,
+            data: {
+                ...message,
+                messageType: 'TEXT',
+                attachment: null,
+            },
         };
     }
-
 
     // 7. Mark incoming messages as read
     async markMessagesRead(
@@ -574,4 +710,157 @@ export class MessagingService {
             updatedCount,
         };
     }
+
+
+    async uploadMessageAttachment(
+        file: {
+            buffer: Buffer;
+            originalname: string;
+            mimetype: string;
+            size: number;
+        },
+    ) {
+        if (!file?.buffer) {
+            throw new BadRequestException('Please select a file');
+        }
+
+
+        const mimeType = String(file.mimetype ?? '').toLowerCase();
+
+        const extension = extname(file.originalname).toLowerCase();
+
+        const allowedExtensions: Record<string, string[]> = {
+            IMAGE: ['.jpg', '.jpeg', '.png', '.webp'],
+
+            VIDEO: [
+                '.mp4',
+                '.webm',
+                '.mov',
+                '.avi',
+                '.mkv',
+                '.3gp',
+                '.ogg',
+                '.flv',
+                '.mpeg',
+            ],
+
+            DOCUMENT: [
+                '.pdf',
+                '.doc',
+                '.docx',
+                '.txt',
+                '.csv',
+                '.xls',
+                '.xlsx',
+                '.ppt',
+                '.pptx',
+            ],
+        };
+
+        let mediaType: 'IMAGE' | 'VIDEO' | 'DOCUMENT';
+        let resourceType: 'image' | 'video' | 'raw';
+        let maxSize: number;
+
+        const allowedImages = [
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+        ];
+
+        const allowedVideos = [
+            'video/mp4',
+            'video/webm',
+            'video/quicktime',
+            'video/x-msvideo',
+            'video/x-matroska',
+            'video/3gpp',
+            'video/ogg',
+            'video/x-flv',
+            'video/mpeg',
+        ];
+
+        const allowedDocuments = [
+            'application/pdf',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'text/plain',
+            'text/csv',
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-powerpoint',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        ];
+
+        if (allowedImages.includes(mimeType)) {
+            mediaType = 'IMAGE';
+            resourceType = 'image';
+            maxSize = 100 * 1024 * 1024;
+        } else if (allowedVideos.includes(mimeType)) {
+            mediaType = 'VIDEO';
+            resourceType = 'video';
+            maxSize = 500 * 1024 * 1024;
+        } else if (allowedDocuments.includes(mimeType)) {
+            mediaType = 'DOCUMENT';
+            resourceType = 'raw';
+            maxSize = 50 * 1024 * 1024;
+        } else {
+            throw new BadRequestException(
+                'Unsupported file type. Please upload a valid image, video or document.',
+            );
+        }
+
+        if (!allowedExtensions[mediaType].includes(extension)) {
+            throw new BadRequestException(
+                'File extension does not match the allowed file type.',
+            );
+        }
+
+        if (file.size > maxSize) {
+            throw new BadRequestException(
+                `File size exceeds the allowed limit for ${mediaType}`,
+            );
+        }
+
+        const result = await new Promise<any>((resolve, reject) => {
+            const stream = this.cloudinaryClient.uploader.upload_stream(
+                {
+                    folder: 'evolv/chat',
+                    resource_type: resourceType,
+                },
+                (error, uploadResult) => {
+                    if (error) {
+                        reject(error);
+                        return;
+                    }
+
+                    if (!uploadResult?.secure_url) {
+                        reject(new Error('Cloudinary upload failed'));
+                        return;
+                    }
+
+                    resolve(uploadResult);
+                },
+            );
+
+            stream.end(file.buffer);
+        }).catch((error) => {
+            console.error('Chat Cloudinary upload failed:', error);
+
+            throw new InternalServerErrorException(
+                'Failed to upload chat attachment',
+            );
+        });
+
+        return {
+            mediaType,
+            fileName: file.originalname,
+            fileUrl: result.secure_url,
+            publicId: result.public_id,
+            mimeType,
+            fileSize: BigInt(file.size),
+            thumbnailUrl:
+                mediaType === 'IMAGE' ? result.secure_url : null,
+        };
+    }
+
 }
