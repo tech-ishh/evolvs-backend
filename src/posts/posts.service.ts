@@ -517,6 +517,7 @@ export class PostsService {
     caption: string,
     file: UploadedMediaFile | undefined,
     skillIds: number[] = [],
+    seriesId?: number,
   ) {
     this.validateImage(file);
 
@@ -529,6 +530,7 @@ export class PostsService {
       status: 'PUBLISHED',
       moderation_status: 'PENDING',
       publishedAt: Temporal.Now.instant(),
+      seriesId: seriesId ?? null,
     });
 
     const postId = Number(post.id);
@@ -595,6 +597,7 @@ export class PostsService {
     caption: string,
     file: UploadedMediaFile | undefined,
     skillIds: number[] = [],
+    seriesId?: number,
   ) {
     this.validateVideo(file);
 
@@ -607,6 +610,7 @@ export class PostsService {
       status: 'PUBLISHED',
       moderation_status: 'PENDING',
       publishedAt: Temporal.Now.instant(),
+      seriesId: seriesId ?? null,
     });
 
     const postId = Number(post.id);
@@ -1525,6 +1529,84 @@ export class PostsService {
 
 
     // =====================================
+    // SERIES GROUPING
+    // ONE REPRESENTATIVE POST PER SERIES
+    // =====================================
+
+    const seriesPostsByRepresentative = new Map<
+      number,
+      typeof visiblePosts
+    >();
+
+    const processedSeriesIds = new Set<number>();
+
+    const representativePosts: typeof visiblePosts = [];
+
+    for (const post of visiblePosts) {
+      // Normal post: keep it as it is
+      if (post.seriesId === null || post.seriesId === undefined) {
+        representativePosts.push(post);
+        continue;
+      }
+
+      const seriesId = Number(post.seriesId);
+
+      // Already processed this Series
+      if (processedSeriesIds.has(seriesId)) {
+        continue;
+      }
+
+      processedSeriesIds.add(seriesId);
+
+      // Get eligible posts of this Series
+      const seriesPosts = visiblePosts
+        .filter(
+          (item) => Number(item.seriesId) === seriesId,
+        )
+        .sort((a, b) => {
+          const timeDifference =
+            Number((a.createdAt as Temporal.Instant).epochMilliseconds) -
+            Number((b.createdAt as Temporal.Instant).epochMilliseconds);
+
+          return timeDifference !== 0
+            ? timeDifference
+            : Number(a.id) - Number(b.id);
+        });
+
+      if (seriesPosts.length === 0) {
+        continue;
+      }
+
+      // Oldest eligible post becomes representative
+      const representativePost = seriesPosts[0];
+
+      representativePosts.push(representativePost);
+
+      // Keep all eligible posts for this representative
+      seriesPostsByRepresentative.set(
+        Number(representativePost.id),
+        seriesPosts,
+      );
+    }
+
+    // Replace individual posts with representative posts
+    visiblePosts = representativePosts;
+
+    console.log(
+      '[SERIES] Representative Posts:',
+      visiblePosts.map((post) => ({
+        postId: Number(post.id),
+        seriesId: post.seriesId,
+        seriesPostIds:
+          post.seriesId !== null
+            ? seriesPostsByRepresentative
+              .get(Number(post.id))
+              ?.map((item) => Number(item.id))
+            : [],
+      })),
+    );
+
+    // =====================================
     // RANDOM SHUFFLE HELPER
     // =====================================
 
@@ -1559,14 +1641,29 @@ export class PostsService {
         personalizedPostIds.map(Number),
       );
 
-      const skillMatchedPosts = visiblePosts.filter(
-        (post) =>
-          matchingPostIdSet.has(Number(post.id)),
-      );
+      const skillMatchedPosts = visiblePosts.filter((post) => {
+        const representativePostId = Number(post.id);
 
-      const allPostIds = visiblePosts.map(
-        (post) => Number(post.id),
-      );
+        // Get all eligible posts of this Series
+        const seriesMembers =
+          seriesPostsByRepresentative.get(representativePostId) ?? [post];
+
+        // Series matches if any member has a matching skill
+        return seriesMembers.some((memberPost) =>
+          matchingPostIdSet.has(Number(memberPost.id)),
+        );
+      });
+
+      const allPostIds = [
+        ...new Set(
+          visiblePosts.flatMap((post) => {
+            const seriesMembers =
+              seriesPostsByRepresentative.get(Number(post.id)) ?? [post];
+
+            return seriesMembers.map((member) => Number(member.id));
+          }),
+        ),
+      ];
 
       const allReactions =
         allPostIds.length > 0
@@ -1579,22 +1676,29 @@ export class PostsService {
 
       const engagementScores = visiblePosts.map((post) => {
 
-        const postId = Number(post.id);
+        const seriesMembers =
+          seriesPostsByRepresentative.get(Number(post.id)) ?? [post];
+
+        const seriesMemberIds = new Set(
+          seriesMembers.map((item) => Number(item.id)),
+        );
 
         const appreciateCount = allReactions.filter(
           (reaction: any) =>
-            Number(reaction.postId) === postId &&
+            seriesMemberIds.has(Number(reaction.postId)) &&
             reaction.reactionType === 'APPRECIATE',
         ).length;
 
         const helpfulCount = allReactions.filter(
           (reaction: any) =>
-            Number(reaction.postId) === postId &&
+            seriesMemberIds.has(Number(reaction.postId)) &&
             reaction.reactionType === 'HELPFUL',
         ).length;
 
         return {
           post,
+          appreciateCount,
+          helpfulCount,
           score: appreciateCount + helpfulCount,
         };
       });
@@ -1720,13 +1824,26 @@ export class PostsService {
       // A. FETCH POST SKILLS
       // =====================================
 
+      // =====================================
+      // A. FETCH ALL SERIES MEMBER POST SKILLS
+      // =====================================
+
+      const expandedPostIds = [
+        ...new Set([
+          ...visiblePosts.map((post) => Number(post.id)),
+
+          ...Array.from(seriesPostsByRepresentative.values())
+            .flatMap((seriesPosts) =>
+              seriesPosts.map((post) => Number(post.id)),
+            ),
+        ]),
+      ];
+
       const postSkills =
-        visiblePosts.length > 0
+        expandedPostIds.length > 0
           ? await this.prisma.client.orm.public.PostSkill
             .where((item: any) =>
-              item.postId.in(
-                visiblePosts.map((post) => post.id),
-              ),
+              item.postId.in(expandedPostIds),
             )
             .all()
           : [];
@@ -1743,15 +1860,16 @@ export class PostsService {
           );
 
           const bucketPosts = visiblePosts.filter((post) => {
-            const matchingSkills = postSkills.filter(
-              (item: any) =>
-                Number(item.postId) === Number(post.id),
-            );
+            const seriesMembers =
+              seriesPostsByRepresentative.get(Number(post.id)) ?? [post];
 
-            return matchingSkills.some(
-              (item: any) =>
-                categorySkillIds.has(Number(item.skillId)),
-            );
+            return seriesMembers.some((memberPost) => {
+              return postSkills.some(
+                (item: any) =>
+                  Number(item.postId) === Number(memberPost.id) &&
+                  categorySkillIds.has(Number(item.skillId)),
+              );
+            });
           });
 
           return {
@@ -1875,9 +1993,16 @@ export class PostsService {
       // G. FETCH ALL REACTIONS
       // =====================================
 
-      const allPostIds = visiblePosts.map(
-        (post) => Number(post.id),
-      );
+      const allPostIds = [
+        ...new Set(
+          visiblePosts.flatMap((post) => {
+            const seriesMembers =
+              seriesPostsByRepresentative.get(Number(post.id)) ?? [post];
+
+            return seriesMembers.map((member) => Number(member.id));
+          }),
+        ),
+      ];
 
       const allReactions =
         allPostIds.length > 0
@@ -1894,17 +2019,23 @@ export class PostsService {
       // =====================================
 
       const engagementScores = visiblePosts.map((post) => {
-        const postId = Number(post.id);
+
+        const seriesMembers =
+          seriesPostsByRepresentative.get(Number(post.id)) ?? [post];
+
+        const seriesMemberIds = new Set(
+          seriesMembers.map((item) => Number(item.id)),
+        );
 
         const appreciateCount = allReactions.filter(
           (reaction: any) =>
-            Number(reaction.postId) === postId &&
+            seriesMemberIds.has(Number(reaction.postId)) &&
             reaction.reactionType === 'APPRECIATE',
         ).length;
 
         const helpfulCount = allReactions.filter(
           (reaction: any) =>
-            Number(reaction.postId) === postId &&
+            seriesMemberIds.has(Number(reaction.postId)) &&
             reaction.reactionType === 'HELPFUL',
         ).length;
 
@@ -2012,37 +2143,8 @@ export class PostsService {
         }
 
 
-        // // =====================================
-        // // 6. FILL REMAINING SLOTS
-        // // =====================================
-
-        // const missingSlots =
-        //   pageSize -
-        //   skillBatch.length -
-        //   engagementBatch.length;
-
-        // if (missingSlots > 0) {
-        //   const remainingFallbackPosts =
-        //     visiblePosts
-        //       .filter(
-        //         (post) =>
-        //           !usedPostIds.has(Number(post.id)),
-        //       )
-        //       .sort(
-        //         (a, b) =>
-        //           stableRank(Number(a.id), batchIndex) -
-        //           stableRank(Number(b.id), batchIndex),
-        //       )
-        //       .slice(0, missingSlots);
-
-        //   for (const post of remainingFallbackPosts) {
-        //     usedPostIds.add(Number(post.id));
-        //     fallbackBatch.push(post);
-        //   }
-        // }
-
         // =====================================
-        // 7. FINAL BATCH
+        // 8. FINAL BATCH
         // =====================================
 
         const currentBatch = [
@@ -2093,7 +2195,7 @@ export class PostsService {
 
 
     // =====================================
-    // 6. OFFSET PAGINATION
+    // 9. OFFSET PAGINATION
     // =====================================
 
     const totalPosts = orderedPosts.length;
@@ -2111,16 +2213,49 @@ export class PostsService {
       ? String(nextOffset)
       : null;
 
-    const postIds = items.map(
-      (post) => Number(post.id),
-    );
 
     // =====================================
-    // 7. FETCH USERS
+    // 7. GET ALL RESPONSE POSTS
+    // REPRESENTATIVE + SERIES MEMBERS
+    // =====================================
+
+    const responsePosts = items.flatMap((post) => {
+      return (
+        seriesPostsByRepresentative.get(Number(post.id)) ?? [post]
+      );
+    });
+
+    const responsePostIds = [
+      ...new Set(responsePosts.map((post) => Number(post.id))),
+    ];
+
+    // =====================================
+    // FETCH SERIES DETAILS
+    // =====================================
+
+    const seriesIds = [
+      ...new Set(
+        items
+          .map((post) => Number(post.seriesId))
+          .filter((id) => Number.isInteger(id) && id > 0),
+      ),
+    ];
+
+    const seriesDetails =
+      seriesIds.length > 0
+        ? await this.prisma.client.orm.public.Series
+          .where((series: any) => series.id.in(seriesIds))
+          .all()
+        : [];
+
+    // =====================================
+    // 8. FETCH USERS
     // =====================================
 
     const userIds = [
-      ...new Set(items.map((post) => Number(post.userId))),
+      ...new Set(
+        responsePosts.map((post) => Number(post.userId)),
+      ),
     ];
 
     const users =
@@ -2133,20 +2268,18 @@ export class PostsService {
     const userProfiles =
       userIds.length > 0
         ? await this.prisma.client.orm.public.UserProfile
-          .where((profile) =>
-            profile.userId.in(userIds),
-          )
+          .where((profile) => profile.userId.in(userIds))
           .all()
         : [];
 
     // =====================================
-    // 8. FETCH MEDIA
+    // 9. FETCH MEDIA
     // =====================================
 
     const media =
-      postIds.length > 0
+      responsePostIds.length > 0
         ? await this.prisma.client.orm.public.PostMedia
-          .where((item) => item.postId.in(postIds))
+          .where((item) => item.postId.in(responsePostIds))
           .orderBy([
             (item) => item.position.asc(),
             (item) => item.sequence.asc(),
@@ -2155,113 +2288,172 @@ export class PostsService {
         : [];
 
     // =====================================
-    // 9. FETCH POST SKILLS
+    // 10. FETCH POST SKILLS
     // =====================================
 
     const postSkills =
-      postIds.length > 0
+      responsePostIds.length > 0
         ? await this.prisma.client.orm.public.PostSkill
           .where((item: any) =>
-            item.postId.in(postIds),
+            item.postId.in(responsePostIds),
           )
           .all()
         : [];
 
     const skillIds = [
       ...new Set(
-        postSkills.map(
-          (item: any) => Number(item.skillId),
-        ),
+        postSkills.map((item: any) => Number(item.skillId)),
       ),
     ];
 
     const skills =
       skillIds.length > 0
         ? await this.prisma.client.orm.public.Skill
-          .where((skill: any) =>
-            skill.id.in(skillIds),
+          .where((skill: any) => skill.id.in(skillIds))
+          .all()
+        : [];
+
+    // =====================================
+    // 11. FETCH REACTIONS
+    // =====================================
+
+    const reactions =
+      responsePostIds.length > 0
+        ? await this.prisma.client.orm.public.PostReaction
+          .where((item: any) =>
+            item.postId.in(responsePostIds),
           )
           .all()
         : [];
 
     // =====================================
-    // 10. ATTACH MEDIA AND COUNTS
+    // 12. FETCH LEARNING RECORDS
     // =====================================
 
-    const itemsWithMedia = await Promise.all(
-      items.map(async (post) => {
-        const reactions =
-          await this.prisma.client.orm.public.PostReaction
-            .where({ postId: post.id })
-            .all();
-
-        const learningRecords =
-          await this.prisma.client.orm.public.PostLearning
-            .where({ postId: post.id })
-            .all();
-
-        return {
-          ...post,
-
-          user: {
-            name:
-              users.find(
-                (user) =>
-                  Number(user.id) === Number(post.userId),
-              )?.name ?? null,
-
-            avatarUrl:
-              userProfiles.find(
-                (profile) =>
-                  Number(profile.userId) === Number(post.userId),
-              )?.avatarUrl ?? null,
-          },
-
-          media: media.filter(
-            (item) =>
-              Number(item.postId) === Number(post.id),
-          ),
-
-          skills: postSkills
-            .filter(
-              (postSkill: any) =>
-                Number(postSkill.postId) === Number(post.id),
-            )
-            .map((postSkill: any) => {
-              const skill = skills.find(
-                (item: any) =>
-                  Number(item.id) === Number(postSkill.skillId),
-              );
-
-              return skill
-                ? {
-                  skillId: Number(skill.id),
-                  skillName: String(skill.name),
-                }
-                : null;
-            })
-            .filter((skill) => skill !== null),
-
-          reactionCounts: {
-            APPRECIATE: reactions.filter(
-              (reaction) =>
-                reaction.reactionType === 'APPRECIATE',
-            ).length,
-
-            HELPFUL: reactions.filter(
-              (reaction) =>
-                reaction.reactionType === 'HELPFUL',
-            ).length,
-          },
-
-          learningCount: learningRecords.length,
-        };
-      }),
-    );
-
+    const learningRecords =
+      responsePostIds.length > 0
+        ? await this.prisma.client.orm.public.PostLearning
+          .where((item: any) =>
+            item.postId.in(responsePostIds),
+          )
+          .all()
+        : [];
 
     // =====================================
-    // 11. RESPONSE
+    // 13. BUILD COMPLETE POST RESPONSE
+    // =====================================
+
+    const buildPostFeedItem = (
+      post: (typeof visiblePosts)[number],
+    ) => {
+      const currentPostId = Number(post.id);
+
+      return {
+        ...post,
+
+        user: {
+          name:
+            users.find(
+              (user) =>
+                Number(user.id) === Number(post.userId),
+            )?.name ?? null,
+
+          avatarUrl:
+            userProfiles.find(
+              (profile) =>
+                Number(profile.userId) === Number(post.userId),
+            )?.avatarUrl ?? null,
+        },
+
+        media: media.filter(
+          (item) => Number(item.postId) === currentPostId,
+        ),
+
+        skills: postSkills
+          .filter(
+            (postSkill: any) =>
+              Number(postSkill.postId) === currentPostId,
+          )
+          .map((postSkill: any) => {
+            const skill = skills.find(
+              (item: any) =>
+                Number(item.id) === Number(postSkill.skillId),
+            );
+
+            return skill
+              ? {
+                skillId: Number(skill.id),
+                skillName: String(skill.name),
+              }
+              : null;
+          })
+          .filter((skill) => skill !== null),
+
+        reactionCounts: {
+          APPRECIATE: reactions.filter(
+            (reaction: any) =>
+              Number(reaction.postId) === currentPostId &&
+              reaction.reactionType === 'APPRECIATE',
+          ).length,
+
+          HELPFUL: reactions.filter(
+            (reaction: any) =>
+              Number(reaction.postId) === currentPostId &&
+              reaction.reactionType === 'HELPFUL',
+          ).length,
+        },
+
+        learningCount: learningRecords.filter(
+          (item: any) =>
+            Number(item.postId) === currentPostId,
+        ).length,
+      };
+    };
+
+    // =====================================
+    // 14. ATTACH SERIES POSTS TO FEED ITEM
+    // =====================================
+
+    const itemsWithMedia = items.map((post) => {
+      const representativePostId = Number(post.id);
+
+      const seriesMembers =
+        seriesPostsByRepresentative.get(representativePostId);
+
+      const feedItem = buildPostFeedItem(post);
+
+      // Normal post: no Series metadata
+      if (!seriesMembers) {
+        return feedItem;
+      }
+
+      const series = seriesDetails.find(
+        (item: any) =>
+          Number(item.id) === Number(post.seriesId),
+      );
+
+      return {
+        ...feedItem,
+
+        series: series
+          ? {
+            id: Number(series.id),
+            name: series.name,
+            description: series.description,
+            coverImage: series.coverImage,
+          }
+          : null,
+
+        seriesPosts: seriesMembers.map((seriesPost) =>
+          buildPostFeedItem(seriesPost),
+        ),
+
+        totalSeriesPosts: seriesMembers.length,
+      };
+    });
+
+    // =====================================
+    // 14. RESPONSE
     // =====================================
 
     console.log(
@@ -2298,6 +2490,8 @@ export class PostsService {
     };
   }
 
+
+
   async getMyPostsByMediaType(
     userId: number,
     mediaType: 'IMAGE' | 'VIDEO' | 'DOCUMENT',
@@ -2324,18 +2518,139 @@ export class PostsService {
         .all()
       : [];
 
+    // =====================================
+    // 1. FILTER POSTS BY MEDIA TYPE
+    // =====================================
+
     const matchingPostIds = new Set(
-      media.map((item) => item.postId),
+      media.map((item) => Number(item.postId)),
     );
+
+    const matchingPosts = posts.filter(
+      (post) => matchingPostIds.has(Number(post.id)),
+    );
+
+    // =====================================
+    // 2. FETCH SERIES DETAILS
+    // =====================================
+
+    const seriesIds = [
+      ...new Set(
+        matchingPosts
+          .filter((post: any) => post.seriesId !== null)
+          .map((post: any) => Number(post.seriesId)),
+      ),
+    ];
+
+    const seriesDetails = seriesIds.length > 0
+      ? await this.prisma.client.orm.public.Series
+        .where((series: any) => series.id.in(seriesIds))
+        .all()
+      : [];
+
+    // =====================================
+    // 3. GROUP SERIES POSTS
+    // =====================================
+
+    const processedSeriesIds = new Set<number>();
+
+    const result: any[] = [];
+
+    for (const post of matchingPosts) {
+
+      // Normal post
+      if (
+        post.seriesId === null ||
+        post.seriesId === undefined
+      ) {
+        result.push({
+          ...post,
+          media: media.filter(
+            (item) => Number(item.postId) === Number(post.id),
+          ),
+        });
+
+        continue;
+      }
+
+      const seriesId = Number(post.seriesId);
+
+      // Already processed Series
+      if (processedSeriesIds.has(seriesId)) {
+        continue;
+      }
+
+      processedSeriesIds.add(seriesId);
+
+      // Get matching media posts of this Series
+      const seriesPosts = matchingPosts
+        .filter(
+          (item: any) =>
+            Number(item.seriesId) === seriesId,
+        )
+        .sort((a: any, b: any) => {
+          const timeDifference =
+            Number(
+              (a.createdAt as Temporal.Instant).epochMilliseconds,
+            ) -
+            Number(
+              (b.createdAt as Temporal.Instant).epochMilliseconds,
+            );
+
+          return timeDifference !== 0
+            ? timeDifference
+            : Number(a.id) - Number(b.id);
+        });
+
+      if (seriesPosts.length === 0) {
+        continue;
+      }
+
+      // Oldest matching post becomes representative
+      const representativePost = seriesPosts[0];
+
+      const series = seriesDetails.find(
+        (item: any) =>
+          Number(item.id) === seriesId,
+      );
+
+      result.push({
+        ...representativePost,
+
+        media: media.filter(
+          (item) =>
+            Number(item.postId) === Number(representativePost.id),
+        ),
+
+        series: series
+          ? {
+            id: Number(series.id),
+            name: series.name,
+            description: series.description,
+            coverImage: series.coverImage,
+          }
+          : null,
+
+        seriesPosts: seriesPosts.map((seriesPost: any) => ({
+          ...seriesPost,
+
+          media: media.filter(
+            (item) =>
+              Number(item.postId) === Number(seriesPost.id),
+          ),
+        })),
+
+        totalSeriesPosts: seriesPosts.length,
+      });
+    }
+
+    // =====================================
+    // 4. RESPONSE
+    // =====================================
 
     return {
       success: true,
-      data: posts
-        .filter((post) => matchingPostIds.has(post.id))
-        .map((post) => ({
-          ...post,
-          media: media.filter((item) => item.postId === post.id),
-        })),
+      data: result,
     };
   }
 
@@ -2940,12 +3255,17 @@ export class PostsService {
   // GET POSTS BY PROFILE USER ID
   // =====================================
 
+
   async getProfilePosts(
     viewerId: number,
     profileUserId: number,
     cursor?: number,
   ) {
     const pageSize = 10;
+
+    // =====================================
+    // 1. VALIDATE USER IDs
+    // =====================================
 
     if (
       !Number.isInteger(viewerId) ||
@@ -2956,7 +3276,10 @@ export class PostsService {
       throw new BadRequestException('Invalid user ID');
     }
 
-    // Check whether the profile owner exists.
+    // =====================================
+    // 2. CHECK PROFILE USER
+    // =====================================
+
     const profileUser = await this.prisma.client.orm.public.User
       .where((user) => user.id.eq(profileUserId))
       .first();
@@ -2965,7 +3288,10 @@ export class PostsService {
       throw new NotFoundException('Profile user not found');
     }
 
-    // Check accepted connection between viewer and profile owner.
+    // =====================================
+    // 3. CHECK ACCEPTED CONNECTION
+    // =====================================
+
     const connections =
       await this.prisma.client.orm.public.Connection
         .where((connection) =>
@@ -2981,7 +3307,10 @@ export class PostsService {
           connection.receiverId === viewerId),
     );
 
-    // Fetch only the selected profile user's posts.
+    // =====================================
+    // 4. FETCH PROFILE POSTS
+    // =====================================
+
     const allPosts = await this.prisma.client.orm.public.Post
       .where((post) => post.userId.eq(profileUserId))
       .where((post) => post.status.eq('PUBLISHED'))
@@ -2993,24 +3322,23 @@ export class PostsService {
       ])
       .all();
 
-    // Apply visibility and moderation rules.
+    // =====================================
+    // 5. APPLY VISIBILITY AND MODERATION
+    // =====================================
+
     const visiblePosts = allPosts.filter((post) => {
-      // Profile owner can see their own posts.
       if (viewerId === profileUserId) {
         return true;
       }
 
-      // Other users can only see approved posts.
       if (post.moderation_status !== 'APPROVED') {
         return false;
       }
 
-      // Public posts are visible to everyone.
       if (post.visibility === 'PUBLIC') {
         return true;
       }
 
-      // Connections-only posts require accepted connection.
       if (post.visibility === 'CONNECTIONS') {
         return isConnected;
       }
@@ -3018,16 +3346,53 @@ export class PostsService {
       return false;
     });
 
-    // Cursor pagination.
+    // =====================================
+    // 6. GROUP SERIES POSTS
+    // =====================================
+
+    const seriesGroups = new Map<
+      number,
+      (typeof visiblePosts)[number][]
+    >();
+
+    const displayPosts: typeof visiblePosts = [];
+
+    for (const post of visiblePosts) {
+      const seriesId = Number(post.seriesId);
+
+      // Normal post remains unchanged.
+      if (!Number.isInteger(seriesId) || seriesId <= 0) {
+        displayPosts.push(post);
+        continue;
+      }
+
+      const existingGroup = seriesGroups.get(seriesId);
+
+      if (existingGroup) {
+        existingGroup.push(post);
+      } else {
+        seriesGroups.set(seriesId, [post]);
+
+        // First visible post is the representative.
+        displayPosts.push(post);
+      }
+    }
+
+    // =====================================
+    // 7. CURSOR PAGINATION
+    // =====================================
+
     let startIndex = 0;
 
     if (cursor !== undefined) {
       if (!Number.isInteger(cursor) || cursor <= 0) {
-        throw new BadRequestException('Invalid profile posts cursor');
+        throw new BadRequestException(
+          'Invalid profile posts cursor',
+        );
       }
 
-      const cursorIndex = visiblePosts.findIndex(
-        (post) => post.id === cursor,
+      const cursorIndex = displayPosts.findIndex(
+        (post) => Number(post.id) === cursor,
       );
 
       if (cursorIndex === -1) {
@@ -3039,26 +3404,68 @@ export class PostsService {
       startIndex = cursorIndex + 1;
     }
 
-    const items = visiblePosts.slice(
+    const items = displayPosts.slice(
       startIndex,
       startIndex + pageSize,
     );
 
     const hasMore =
-      visiblePosts.length > startIndex + pageSize;
+      displayPosts.length > startIndex + pageSize;
 
-    const postIds = items.map((post) => post.id);
+    // =====================================
+    // 8. GET REPRESENTATIVE + SERIES MEMBERS
+    // =====================================
 
-    // Fetch profile information.
+    const responsePosts = items.flatMap((post) => {
+      const seriesId = Number(post.seriesId);
+
+      if (!Number.isInteger(seriesId) || seriesId <= 0) {
+        return [post];
+      }
+
+      return seriesGroups.get(seriesId) ?? [post];
+    });
+
+    const responsePostIds = [
+      ...new Set(
+        responsePosts.map((post) => Number(post.id)),
+      ),
+    ];
+
+    // =====================================
+    // 9. FETCH SERIES DETAILS
+    // =====================================
+
+    const seriesIds = [
+      ...new Set(
+        items
+          .map((post) => Number(post.seriesId))
+          .filter((id) => Number.isInteger(id) && id > 0),
+      ),
+    ];
+
+    const seriesDetails = seriesIds.length > 0
+      ? await this.prisma.client.orm.public.Series
+        .where((series: any) => series.id.in(seriesIds))
+        .all()
+      : [];
+
+    // =====================================
+    // 10. FETCH PROFILE INFORMATION
+    // =====================================
+
     const userProfile =
       await this.prisma.client.orm.public.UserProfile
         .where((profile) => profile.userId.eq(profileUserId))
         .first();
 
-    // Fetch media.
-    const media = postIds.length > 0
+    // =====================================
+    // 11. FETCH MEDIA
+    // =====================================
+
+    const media = responsePostIds.length > 0
       ? await this.prisma.client.orm.public.PostMedia
-        .where((item) => item.postId.in(postIds))
+        .where((item) => item.postId.in(responsePostIds))
         .orderBy([
           (item) => item.position.asc(),
           (item) => item.sequence.asc(),
@@ -3066,47 +3473,117 @@ export class PostsService {
         .all()
       : [];
 
-    // Attach media and engagement counts.
-    const itemsWithMedia = await Promise.all(
-      items.map(async (post) => {
-        const reactions =
-          await this.prisma.client.orm.public.PostReaction
-            .where({ postId: post.id })
-            .all();
+    // =====================================
+    // 12. FETCH REACTIONS
+    // =====================================
 
-        const learningRecords =
-          await this.prisma.client.orm.public.PostLearning
-            .where({ postId: post.id })
-            .all();
+    const reactions = responsePostIds.length > 0
+      ? await this.prisma.client.orm.public.PostReaction
+        .where((reaction) => reaction.postId.in(responsePostIds))
+        .all()
+      : [];
 
-        return {
-          ...post,
+    // =====================================
+    // 13. FETCH LEARNING RECORDS
+    // =====================================
 
-          user: {
-            name: profileUser.name ?? null,
-            avatarUrl: userProfile?.avatarUrl ?? null,
-          },
+    const learningRecords = responsePostIds.length > 0
+      ? await this.prisma.client.orm.public.PostLearning
+        .where((learning) => learning.postId.in(responsePostIds))
+        .all()
+      : [];
 
-          media: media.filter(
-            (item) => item.postId === post.id,
-          ),
+    // =====================================
+    // 14. BUILD COMPLETE POST RESPONSE
+    // =====================================
 
-          reactionCounts: {
-            APPRECIATE: reactions.filter(
-              (reaction) =>
-                reaction.reactionType === 'APPRECIATE',
-            ).length,
+    const buildPostResponse = (
+      post: (typeof visiblePosts)[number],
+    ) => {
+      const currentPostId = Number(post.id);
 
-            HELPFUL: reactions.filter(
-              (reaction) =>
-                reaction.reactionType === 'HELPFUL',
-            ).length,
-          },
+      const postReactions = reactions.filter(
+        (reaction) =>
+          Number(reaction.postId) === currentPostId,
+      );
 
-          learningCount: learningRecords.length,
-        };
-      }),
-    );
+      const postLearningRecords = learningRecords.filter(
+        (learning) =>
+          Number(learning.postId) === currentPostId,
+      );
+
+      return {
+        ...post,
+
+        user: {
+          name: profileUser.name ?? null,
+          avatarUrl: userProfile?.avatarUrl ?? null,
+        },
+
+        media: media.filter(
+          (item) =>
+            Number(item.postId) === currentPostId,
+        ),
+
+        reactionCounts: {
+          APPRECIATE: postReactions.filter(
+            (reaction) =>
+              reaction.reactionType === 'APPRECIATE',
+          ).length,
+
+          HELPFUL: postReactions.filter(
+            (reaction) =>
+              reaction.reactionType === 'HELPFUL',
+          ).length,
+        },
+
+        learningCount: postLearningRecords.length,
+      };
+    };
+
+    // =====================================
+    // 15. ATTACH SERIES TO PROFILE POSTS
+    // =====================================
+
+    const itemsWithMedia = items.map((post) => {
+      const seriesId = Number(post.seriesId);
+
+      const postResponse = buildPostResponse(post);
+
+      // Normal post: no Series metadata.
+      if (!Number.isInteger(seriesId) || seriesId <= 0) {
+        return postResponse;
+      }
+
+      const members = seriesGroups.get(seriesId) ?? [post];
+
+      const series = seriesDetails.find(
+        (item: any) => Number(item.id) === seriesId,
+      );
+
+      return {
+        ...postResponse,
+
+        series: series
+          ? {
+            id: Number(series.id),
+            name: series.name,
+            description: series.description,
+            coverImage: series.coverImage,
+          }
+          : null,
+
+        seriesPosts: members.map((seriesPost) =>
+          buildPostResponse(seriesPost),
+        ),
+
+        totalSeriesPosts: members.length,
+      };
+    });
+
+    // =====================================
+    // 16. RESPONSE
+    // =====================================
 
     const lastPost = items[items.length - 1];
 
@@ -3124,7 +3601,6 @@ export class PostsService {
       },
     };
   }
-
 
   async getLearningSkillStats(userId: number) {
     if (!Number.isInteger(userId) || userId <= 0) {
@@ -3388,6 +3864,96 @@ export class PostsService {
         ])
         .all();
 
+
+    // =====================================
+    // 8. FETCH SERIES MEMBERS
+    // =====================================
+
+    const seriesIds = [
+      ...new Set(
+        posts
+          .map((post: any) => Number(post.seriesId))
+          .filter((id: number) =>
+            Number.isInteger(id) && id > 0,
+          ),
+      ),
+    ];
+
+    const seriesMembers = seriesIds.length > 0
+      ? await this.prisma.client.orm.public.Post
+        .where((post: any) => post.seriesId.in(seriesIds))
+        .where((post: any) => post.deletedAt.isNull())
+        .all()
+      : [];
+
+    // =====================================
+    // 9. FETCH SERIES DETAILS
+    // =====================================
+
+    const seriesDetails = seriesIds.length > 0
+      ? await this.prisma.client.orm.public.Series
+        .where((series: any) => series.id.in(seriesIds))
+        .all()
+      : [];
+
+    // =====================================
+    // 10. FETCH SERIES POST MEDIA
+    // =====================================
+
+    const seriesMemberIds = [
+      ...new Set(
+        seriesMembers.map((post: any) => Number(post.id)),
+      ),
+    ];
+
+    const seriesMedia = seriesMemberIds.length > 0
+      ? await this.prisma.client.orm.public.PostMedia
+        .where((item: any) => item.postId.in(seriesMemberIds))
+        .orderBy([
+          (item) => item.position.asc(),
+          (item) => item.sequence.asc(),
+        ])
+        .all()
+      : [];
+
+    // =====================================
+    // 11. FETCH SERIES POST SKILLS
+    // =====================================
+
+    const seriesPostSkills = seriesMemberIds.length > 0
+      ? await this.prisma.client.orm.public.PostSkill
+        .where((item: any) => item.postId.in(seriesMemberIds))
+        .all()
+      : [];
+
+    const seriesSkillIds = [
+      ...new Set(
+        seriesPostSkills.map(
+          (item: any) => Number(item.skillId),
+        ),
+      ),
+    ];
+
+    const seriesSkills = seriesSkillIds.length > 0
+      ? await this.prisma.client.orm.public.Skill
+        .where((skill: any) => skill.id.in(seriesSkillIds))
+        .all()
+      : [];
+
+    // =====================================
+    // 12. MAP LEARNING RECORDS
+    // =====================================
+
+    const learningRecordMap = new Map<number, any>();
+
+    for (const record of filteredLearningRecords) {
+      learningRecordMap.set(
+        Number(record.postId),
+        record,
+      );
+    }
+
+
     // 8. Calculate relative time
     const getTimeAgo = (date: any): string => {
       let timestamp: number;
@@ -3440,36 +4006,41 @@ export class PostsService {
       return `${years}y ago`;
     };
 
-    // 9. Prepare recently learned posts
-    const data = filteredLearningRecords.map((record: any) => {
-      const postId = Number(record.postId);
+    // =====================================
+    // 14. BUILD POST RESPONSE
+    // =====================================
 
-      const post = posts.find(
-        (item: any) => Number(item.id) === postId,
-      );
+    const buildRecentlyLearnedPost = (
+      post: any,
+      record: any,
+      isLearned: boolean,
+    ) => {
+      const currentPostId = Number(post.id);
 
-      const postSkillIds = matchingPostSkills
+      const postSkillIds = seriesPostSkills
         .filter(
-          (item: any) => Number(item.postId) === postId,
+          (item: any) =>
+            Number(item.postId) === currentPostId,
         )
         .map((item: any) => Number(item.skillId));
 
-      const skillNames = skills
+      const skillNames = seriesSkills
         .filter((skill: any) =>
           postSkillIds.includes(Number(skill.id)),
         )
         .map((skill: any) => skill.name);
 
       return {
-        postId,
-        caption: post?.caption ?? null,
-        postType: post?.postType ?? null,
+        postId: currentPostId,
+        caption: post.caption ?? null,
+        postType: post.postType ?? null,
 
         skills: skillNames,
 
-        media: media
+        media: seriesMedia
           .filter(
-            (item: any) => Number(item.postId) === postId,
+            (item: any) =>
+              Number(item.postId) === currentPostId,
           )
           .map((item: any) => ({
             mediaType: item.mediaType,
@@ -3477,18 +4048,141 @@ export class PostsService {
             thumbnailUrl: item.thumbnailUrl,
           })),
 
-        learnedAt: record.createdAt,
-        timeAgo: getTimeAgo(record.createdAt),
+        isLearned,
+
+        learnedAt: record?.createdAt ?? null,
+
+        timeAgo: record
+          ? getTimeAgo(record.createdAt)
+          : null,
       };
-    }).filter((item: any) => item.postId && posts.some(
-      (post: any) => Number(post.id) === item.postId,
-    ));
+    };
+
+    // =====================================
+    // 15. PREPARE RECENTLY LEARNED POSTS
+    // =====================================
+
+    const data: any[] = [];
+    const addedSeriesIds = new Set<number>();
+
+    for (const record of filteredLearningRecords) {
+      const postId = Number(record.postId);
+
+      const post = posts.find(
+        (item: any) => Number(item.id) === postId,
+      );
+
+      if (!post) {
+        continue;
+      }
+
+      const seriesId = Number(post.seriesId);
+
+      // NORMAL POST
+      if (!Number.isInteger(seriesId) || seriesId <= 0) {
+        const postSkillIds = matchingPostSkills
+          .filter(
+            (item: any) =>
+              Number(item.postId) === postId,
+          )
+          .map((item: any) => Number(item.skillId));
+
+        const skillNames = skills
+          .filter((skill: any) =>
+            postSkillIds.includes(Number(skill.id)),
+          )
+          .map((skill: any) => skill.name);
+
+        data.push({
+          postId,
+          caption: post.caption ?? null,
+          postType: post.postType ?? null,
+          skills: skillNames,
+
+          media: media
+            .filter(
+              (item: any) =>
+                Number(item.postId) === postId,
+            )
+            .map((item: any) => ({
+              mediaType: item.mediaType,
+              mediaUrl: item.mediaUrl,
+              thumbnailUrl: item.thumbnailUrl,
+            })),
+
+          isLearned: true,
+          learnedAt: record.createdAt,
+          timeAgo: getTimeAgo(record.createdAt),
+        });
+
+        continue;
+      }
+
+      // A SERIES SHOULD APPEAR ONLY ONCE
+      if (addedSeriesIds.has(seriesId)) {
+        continue;
+      }
+
+      addedSeriesIds.add(seriesId);
+
+      const series = seriesDetails.find(
+        (item: any) =>
+          Number(item.id) === seriesId,
+      );
+
+      const members = seriesMembers
+        .filter(
+          (item: any) =>
+            Number(item.seriesId) === seriesId,
+        );
+
+      const seriesPosts = members.map(
+        (member: any) => {
+          const memberRecord =
+            learningRecordMap.get(Number(member.id));
+
+          return buildRecentlyLearnedPost(
+            member,
+            memberRecord,
+            !!memberRecord,
+          );
+        },
+      );
+
+      const representative = buildRecentlyLearnedPost(
+        post,
+        record,
+        true,
+      );
+
+      data.push({
+        ...representative,
+
+        series: series
+          ? {
+            id: Number(series.id),
+            name: series.name,
+            description: series.description,
+            coverImage: series.coverImage,
+          }
+          : null,
+
+        seriesPosts,
+
+        totalSeriesPosts: members.length,
+      });
+    }
+
+    // =====================================
+    // 16. RESPONSE
+    // =====================================
 
     return {
       success: true,
       totalPosts: data.length,
       data,
     };
+
   }
 
   // =====================================
@@ -3570,6 +4264,24 @@ export class PostsService {
       ...new Set(postSkills.map((item: any) => Number(item.skillId))),
     ];
 
+    // =====================================
+    // 3.1 FETCH SERIES DETAILS
+    // =====================================
+
+    const seriesIds = [
+      ...new Set(
+        posts
+          .filter((post: any) => post.seriesId !== null)
+          .map((post: any) => Number(post.seriesId)),
+      ),
+    ];
+
+    const seriesDetails = seriesIds.length > 0
+      ? await this.prisma.client.orm.public.Series
+        .where((series: any) => series.id.in(seriesIds))
+        .all()
+      : [];
+
     const skills = skillIds.length > 0
       ? await this.prisma.client.orm.public.Skill
         .where((skill: any) => skill.id.in(skillIds))
@@ -3641,8 +4353,64 @@ export class PostsService {
       };
     });
 
+    // =====================================
+    // 4.1 ATTACH SERIES POSTS
+    // =====================================
+
+    const trendingDataWithSeries = trendingData.map((post: any) => {
+
+      // Normal post
+      if (
+        post.seriesId === null ||
+        post.seriesId === undefined
+      ) {
+        return post;
+      }
+
+      const series = seriesDetails.find(
+        (item: any) =>
+          Number(item.id) === Number(post.seriesId),
+      );
+
+      const seriesPosts = trendingData
+        .filter(
+          (item: any) =>
+            Number(item.seriesId) === Number(post.seriesId),
+        )
+        .sort((a: any, b: any) => {
+          const timeDifference =
+            Number(
+              (a.createdAt as Temporal.Instant).epochMilliseconds,
+            ) -
+            Number(
+              (b.createdAt as Temporal.Instant).epochMilliseconds,
+            );
+
+          return timeDifference !== 0
+            ? timeDifference
+            : Number(a.id) - Number(b.id);
+        });
+
+      return {
+        ...post,
+
+        series: series
+          ? {
+            id: Number(series.id),
+            name: series.name,
+            description: series.description,
+            coverImage: series.coverImage,
+          }
+          : null,
+
+        seriesPosts,
+
+        totalSeriesPosts: seriesPosts.length,
+      };
+    });
+
     // 5. Most Appreciated
-    const mostAppreciated = [...trendingData]
+    const mostAppreciated = [...trendingDataWithSeries]
       .filter((post: any) => post.reactionCounts.APPRECIATE > 0)
       .sort(
         (a: any, b: any) =>
@@ -3652,7 +4420,7 @@ export class PostsService {
       .slice(0, 10);
 
     // 6. Most Learned
-    const mostLearned = [...trendingData]
+    const mostLearned = [...trendingDataWithSeries]
       .filter((post: any) => post.learningCount > 0)
       .sort(
         (a: any, b: any) =>
@@ -3661,7 +4429,7 @@ export class PostsService {
       .slice(0, 10);
 
     // 7. Most Helpful
-    const mostHelpful = [...trendingData]
+    const mostHelpful = [...trendingDataWithSeries]
       .filter((post: any) => post.reactionCounts.HELPFUL > 0)
       .sort(
         (a: any, b: any) =>
@@ -3842,6 +4610,58 @@ export class PostsService {
       .where({ postId })
       .all();
 
+    // =====================================
+    // FETCH SERIES DETAILS
+    // =====================================
+
+    const series = post.seriesId
+      ? await this.prisma.client.orm.public.Series
+        .where({
+          id: Number(post.seriesId),
+          deletedAt: null,
+        })
+        .first()
+      : null;
+
+    // =====================================
+    // FETCH OTHER PUBLISHED SERIES POSTS
+    // =====================================
+
+    const seriesPosts = post.seriesId
+      ? await this.prisma.client.orm.public.Post
+        .where({
+          seriesId: Number(post.seriesId),
+          userId: post.userId,
+          deletedAt: null,
+          status: 'PUBLISHED',
+          moderation_status: 'APPROVED',
+        })
+        .where((item: any) =>
+          item.visibility.eq('PUBLIC').or(
+            item.visibility.eq('CONNECTIONS'),
+          ),
+        )
+        .orderBy([
+          (item) => item.createdAt.asc(),
+          (item) => item.id.asc(),
+        ])
+        .all()
+      : [];
+
+    const seriesPostIds = seriesPosts.map(
+      (item: any) => Number(item.id),
+    );
+
+    const seriesMedia = seriesPostIds.length > 0
+      ? await this.prisma.client.orm.public.PostMedia
+        .where((item: any) => item.postId.in(seriesPostIds))
+        .orderBy([
+          (item) => item.position.asc(),
+          (item) => item.sequence.asc(),
+        ])
+        .all()
+      : [];
+
     return {
       success: true,
       message: 'Shared post fetched successfully',
@@ -3882,6 +4702,28 @@ export class PostsService {
         },
 
         learningCount: learningRecords.length,
+
+        ...(series
+          ? {
+            series: {
+              id: Number(series.id),
+              name: series.name,
+              description: series.description,
+              coverImage: series.coverImage,
+            },
+
+            seriesPosts: seriesPosts.map((item: any) => ({
+              ...item,
+              media: seriesMedia.filter(
+                (mediaItem: any) =>
+                  Number(mediaItem.postId) === Number(item.id),
+              ),
+            })),
+
+            totalSeriesPosts: seriesPosts.length,
+          }
+          : {}),
+
       },
     };
   }

@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'a8e3ed99333e491b9bd2627f9d29d7eea6b9213a25be85078d05d61f5be54901'>;
+  StorageHashBase<'d50fd2247e8ce8c27c6c5f321aaf1c0b784f1c4093ba89a3882a9c90a007b06e'>;
 export type ExecutionHash =
   ExecutionHashBase<'196387b01dece1129f6476476b04b11d4e224c18f2c12fe1b5c566263f8eb033'>;
 export type ProfileHash =
@@ -408,6 +408,7 @@ export type FieldOutputTypes = {
       readonly postKind: 'GENERAL' | 'QUESTION' | 'PROJECT' | 'TUTORIAL';
       readonly postType: 'TEXT' | 'IMAGE' | 'VIDEO' | 'MIXED' | 'POLL';
       readonly publishedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly seriesId: CodecTypes['pg/int4@1']['output'] | null;
       readonly status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
@@ -458,6 +459,16 @@ export type FieldOutputTypes = {
       readonly state: CodecTypes['pg/text@1']['output'] | null;
       readonly udiseCode: CodecTypes['pg/text@1']['output'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    };
+    readonly Series: {
+      readonly coverImage: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly description: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly name: CodecTypes['pg/text@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly userId: CodecTypes['pg/int4@1']['output'];
     };
     readonly Skill: {
       readonly categoryId: CodecTypes['pg/int4@1']['output'];
@@ -735,6 +746,7 @@ export type FieldInputTypes = {
       readonly postKind: 'GENERAL' | 'QUESTION' | 'PROJECT' | 'TUTORIAL';
       readonly postType: 'TEXT' | 'IMAGE' | 'VIDEO' | 'MIXED' | 'POLL';
       readonly publishedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly seriesId: CodecTypes['pg/int4@1']['input'] | null;
       readonly status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly userId: CodecTypes['pg/int4@1']['input'];
@@ -785,6 +797,16 @@ export type FieldInputTypes = {
       readonly state: CodecTypes['pg/text@1']['input'] | null;
       readonly udiseCode: CodecTypes['pg/text@1']['input'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+    };
+    readonly Series: {
+      readonly coverImage: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly description: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly name: CodecTypes['pg/text@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly Skill: {
       readonly categoryId: CodecTypes['pg/int4@1']['input'];
@@ -1062,6 +1084,7 @@ export type StorageColumnTypes = {
       readonly postKind: 'GENERAL' | 'QUESTION' | 'PROJECT' | 'TUTORIAL';
       readonly postType: 'TEXT' | 'IMAGE' | 'VIDEO' | 'MIXED' | 'POLL';
       readonly publishedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly seriesId: CodecTypes['pg/int4@1']['output'] | null;
       readonly status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
@@ -1112,6 +1135,16 @@ export type StorageColumnTypes = {
       readonly state: CodecTypes['pg/text@1']['output'] | null;
       readonly udiseCode: CodecTypes['pg/text@1']['output'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    };
+    readonly Series: {
+      readonly coverImage: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly description: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly name: CodecTypes['pg/text@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly userId: CodecTypes['pg/int4@1']['output'];
     };
     readonly Skill: {
       readonly categoryId: CodecTypes['pg/int4@1']['output'];
@@ -1389,6 +1422,7 @@ export type StorageColumnInputTypes = {
       readonly postKind: 'GENERAL' | 'QUESTION' | 'PROJECT' | 'TUTORIAL';
       readonly postType: 'TEXT' | 'IMAGE' | 'VIDEO' | 'MIXED' | 'POLL';
       readonly publishedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly seriesId: CodecTypes['pg/int4@1']['input'] | null;
       readonly status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly userId: CodecTypes['pg/int4@1']['input'];
@@ -1439,6 +1473,16 @@ export type StorageColumnInputTypes = {
       readonly state: CodecTypes['pg/text@1']['input'] | null;
       readonly udiseCode: CodecTypes['pg/text@1']['input'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+    };
+    readonly Series: {
+      readonly coverImage: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly description: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly name: CodecTypes['pg/text@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly Skill: {
       readonly categoryId: CodecTypes['pg/int4@1']['input'];
@@ -1755,6 +1799,7 @@ export namespace Models {
     postKind: 'GENERAL' | 'QUESTION' | 'PROJECT' | 'TUTORIAL';
     postType: 'TEXT' | 'IMAGE' | 'VIDEO' | 'MIXED' | 'POLL';
     publishedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+    seriesId: CodecTypes['pg/int4@1']['output'] | null;
     status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
     updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     userId: CodecTypes['pg/int4@1']['output'];
@@ -1765,6 +1810,7 @@ export namespace Models {
     moderationResult: public_ModerationResult | null;
     postExplorations: public_UserPostExploration[];
     reactions: public_PostReaction[];
+    series: public_Series | null;
     skills: public_PostSkill[];
     user: public_User;
     videoModerationResult: public_VideoModerationResult | null;
@@ -1775,6 +1821,7 @@ export namespace Models {
       | 'moderationResult'
       | 'postExplorations'
       | 'reactions'
+      | 'series'
       | 'skills'
       | 'user'
       | 'videoModerationResult';
@@ -1838,6 +1885,19 @@ export namespace Models {
     userIdentities: public_UserIdentity[];
     readonly [RelationKeys]?: 'userIdentities';
   };
+  export type public_Series = {
+    coverImage: CodecTypes['pg/text@1']['output'] | null;
+    createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+    description: CodecTypes['pg/text@1']['output'] | null;
+    id: CodecTypes['pg/int4@1']['output'];
+    name: CodecTypes['pg/text@1']['output'];
+    updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    userId: CodecTypes['pg/int4@1']['output'];
+    posts: public_Post[];
+    user: public_User;
+    readonly [RelationKeys]?: 'posts' | 'user';
+  };
   export type public_Skill = {
     categoryId: CodecTypes['pg/int4@1']['output'];
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -1890,6 +1950,7 @@ export namespace Models {
     receivedConnections: public_Connection[];
     sentConnections: public_Connection[];
     sentMessages: public_Message[];
+    series: public_Series[];
     skillPoints: public_UserSkillPoint[];
     skills: public_UserSkill[];
     readonly [RelationKeys]?:
@@ -1907,6 +1968,7 @@ export namespace Models {
       | 'receivedConnections'
       | 'sentConnections'
       | 'sentMessages'
+      | 'series'
       | 'skillPoints'
       | 'skills';
   };
@@ -2045,6 +2107,7 @@ export declare const models: {
     PostReaction: Models.public_PostReaction;
     PostSkill: Models.public_PostSkill;
     School: Models.public_School;
+    Series: Models.public_Series;
     Skill: Models.public_Skill;
     SkillCategory: Models.public_SkillCategory;
     User: Models.public_User;
@@ -3307,6 +3370,11 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                   readonly nullable: true;
                 };
+                readonly seriesId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
                 readonly status: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -3341,6 +3409,12 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
+                  readonly name: 'Post_seriesId_idx_582cd0a3';
+                  readonly prefix: 'Post_seriesId_idx';
+                  readonly columns: readonly ['seriesId'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'Post_status_publishedAt_idx_4d4b1960';
                   readonly prefix: 'Post_status_publishedAt_idx';
                   readonly columns: readonly ['status', 'publishedAt'];
@@ -3369,6 +3443,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Post';
+                    readonly columns: readonly ['seriesId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Series';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -3791,6 +3877,80 @@ type ContractBase = Omit<
                 },
               ];
               foreignKeys: readonly [];
+            };
+            readonly Series: {
+              columns: {
+                readonly coverImage: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly deletedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: true;
+                };
+                readonly description: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly name: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly userId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Series_userId_idx_a489d58a';
+                  readonly prefix: 'Series_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Series';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
             };
             readonly Skill: {
               columns: {
@@ -4971,6 +5131,7 @@ type ContractBase = Omit<
     };
     readonly PostSkill: { readonly namespace: 'public' & NamespaceId; readonly model: 'PostSkill' };
     readonly School: { readonly namespace: 'public' & NamespaceId; readonly model: 'School' };
+    readonly Series: { readonly namespace: 'public' & NamespaceId; readonly model: 'Series' };
     readonly Skill: { readonly namespace: 'public' & NamespaceId; readonly model: 'Skill' };
     readonly SkillCategory: {
       readonly namespace: 'public' & NamespaceId;
@@ -6141,6 +6302,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                 };
               };
+              readonly seriesId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly status: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -6229,6 +6394,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['postId'];
                 };
               };
+              readonly series: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Series';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['seriesId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly skills: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -6276,6 +6453,7 @@ type ContractBase = Omit<
                 readonly postKind: { readonly column: 'postKind' };
                 readonly postType: { readonly column: 'postType' };
                 readonly publishedAt: { readonly column: 'publishedAt' };
+                readonly seriesId: { readonly column: 'seriesId' };
                 readonly status: { readonly column: 'status' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
@@ -6615,6 +6793,84 @@ type ContractBase = Omit<
                 readonly state: { readonly column: 'state' };
                 readonly udiseCode: { readonly column: 'udiseCode' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly Series: {
+            readonly fields: {
+              readonly coverImage: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly deletedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly description: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly posts: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['seriesId'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Series';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly coverImage: { readonly column: 'coverImage' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly deletedAt: { readonly column: 'deletedAt' };
+                readonly description: { readonly column: 'description' };
+                readonly id: { readonly column: 'id' };
+                readonly name: { readonly column: 'name' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly userId: { readonly column: 'userId' };
               };
             };
           };
@@ -6993,6 +7249,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['senderId'];
+                };
+              };
+              readonly series: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Series';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
                 };
               };
               readonly skillPoints: {

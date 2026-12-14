@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+    Injectable,
+    BadRequestException,
+    NotFoundException,
+} from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -228,27 +232,40 @@ export class IdentityService {
         };
     }
 
-    async selectUserCollege(userId: number, collegeId: string) {
-        // 1. Check college exists
+
+    async selectUserCollege(userId: number, collegeSourceId: string) {
+
+        // 1. Validate College Source ID
+        if (!collegeSourceId || !collegeSourceId.trim()) {
+            throw new BadRequestException('College source ID is required');
+        }
+
+        // 2. Find College using sourceId
         const college = await this.prisma.client.orm.public.College
-            .where({ id: collegeId })
+            .where({
+                sourceId: collegeSourceId.trim(),
+                isActive: true,
+            })
             .first();
 
         if (!college) {
-            throw new Error('College not found');
+            throw new NotFoundException('College not found');
         }
 
-        // 2. Find Student identity type
+        // 3. Find Student identity type
         const studentIdentityType =
             await this.prisma.client.orm.public.IdentityType
-                .where({ slug: 'student', isActive: true })
+                .where({
+                    slug: 'student',
+                    isActive: true,
+                })
                 .first();
 
         if (!studentIdentityType) {
-            throw new Error('Student identity type not found');
+            throw new NotFoundException('Student identity type not found');
         }
 
-        // 3. Check existing Student identity
+        // 4. Check existing Student identity
         const existingIdentity =
             await this.prisma.client.orm.public.UserIdentity
                 .where({
@@ -257,17 +274,22 @@ export class IdentityService {
                 })
                 .first();
 
-        // 4. Update or create Student identity
+        // 5. Update or Create Student identity using College UUID
         if (existingIdentity) {
             return await this.prisma.client.orm.public.UserIdentity
-                .where({ id: existingIdentity.id, userId })
-                .update({ collegeId });
+                .where({
+                    id: existingIdentity.id,
+                    userId,
+                })
+                .update({
+                    collegeId: college.id,
+                });
         }
 
         return await this.prisma.client.orm.public.UserIdentity.create({
             userId,
             identityTypeId: studentIdentityType.id,
-            collegeId,
+            collegeId: college.id,
             isPrimary: false,
         });
     }
@@ -318,5 +340,5 @@ export class IdentityService {
             college,
         };
     }
-    
+
 }

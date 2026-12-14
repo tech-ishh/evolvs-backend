@@ -16,23 +16,26 @@ import { DatabaseModerationModule } from '../database-moderation/database-modera
 
 
 @Module({
-imports: [
-  AuthModule,
-  PrismaModule,
-  CloudinaryModule,
-  NotificationsModule,
-  ModerationModule,
-  DatabaseModerationModule,
-  BullModule.registerQueue({
-    name: 'posts',
-  }),
-],
+  imports: [
+    AuthModule,
+    PrismaModule,
+    CloudinaryModule,
+    NotificationsModule,
+    ModerationModule,
+    DatabaseModerationModule,
+    BullModule.registerQueue({
+      name: 'posts',
+    }),
+  ],
   controllers: [PostsController],
   providers: [
     PostsService,
     PostsProcessor,
     PostsGateway,
   ],
-  exports: [PostsGateway],
+  exports: [
+    PostsService, // Added
+    PostsGateway,
+  ],
 })
 export class PostsModule { }

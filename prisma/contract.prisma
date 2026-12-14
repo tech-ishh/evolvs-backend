@@ -100,6 +100,7 @@ model User {
   curiosities                UserCuriosity[]
   skills                     UserSkill[]
   posts                      Post[]
+  series                     Series[]
   postReactions              PostReaction[]
   postLearning               PostLearning[]
   comments                   Comment[]
@@ -435,10 +436,29 @@ model Post {
   comments    Comment[]
   postExplorations UserPostExploration[]
 
+  seriesId    Int?
+  series      Series?        @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+
   @@index([userId, createdAt])
   @@index([status, publishedAt])
+  @@index([seriesId])
 }
 
+model Series {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  name        String
+  description String?
+  coverImage  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now())
+  deletedAt   DateTime?
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  posts       Post[]
+
+  @@index([userId])
+}
 
 model PostSkill {
   id        Int      @id @default(autoincrement())

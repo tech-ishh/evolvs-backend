@@ -82,6 +82,7 @@ export class PostsController {
     async createPost(
         @Body('caption') caption: string,
         @Body('skillIds') skillIds: string,
+        @Body('seriesId') seriesId: string,
         @UploadedFile() file: Express.Multer.File,
         @Req() req: any,
     ) {
@@ -98,6 +99,7 @@ export class PostsController {
             caption,
             file,
             this.parseSkillIds(skillIds),
+            seriesId ? Number(seriesId) : undefined,
         );
     }
 
@@ -118,6 +120,7 @@ export class PostsController {
     async createPostWithVideo(
         @Body('caption') caption: string,
         @Body('skillIds') skillIds: string,
+        @Body('seriesId') seriesId: string,
         @UploadedFile() file: Express.Multer.File,
         @Req() req: any,
     ) {
@@ -134,6 +137,7 @@ export class PostsController {
             caption,
             file,
             this.parseSkillIds(skillIds),
+            seriesId ? Number(seriesId) : undefined,
         );
     }
 

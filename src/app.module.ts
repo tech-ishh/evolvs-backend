@@ -28,6 +28,7 @@ import { DatabaseModerationModule } from './database-moderation/database-moderat
 import { DiscoverModule } from './discover/discover.module';
 import { ApiLogsModule } from './api-logs/api-logs.module';
 import { ScheduleModule } from '@nestjs/schedule';
+import { SeriesModule } from './series/series.module';
 
 
 
@@ -109,6 +110,8 @@ import { ScheduleModule } from '@nestjs/schedule';
     DiscoverModule,
 
     ApiLogsModule,
+
+    SeriesModule,
   ],
 
 
