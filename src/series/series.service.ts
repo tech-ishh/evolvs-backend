@@ -345,22 +345,16 @@ export class SeriesService {
     // =====================================
 
 
-    async getSeriesById(
-        userId: number,
-        seriesId: number,
-    ) {
-        if (
-            !Number.isInteger(userId) || userId <= 0 ||
-            !Number.isInteger(seriesId) || seriesId <= 0
-        ) {
+
+    async getSeriesById(seriesId: number) {
+        if (!Number.isInteger(seriesId) || seriesId <= 0) {
             throw new BadRequestException('Invalid ID');
         }
 
-        // FIND SERIES
+        // Find Series without userId restriction
         const series = await this.prisma.client.orm.public.Series
             .where({
                 id: seriesId,
-                userId,
                 deletedAt: null,
             })
             .first();
@@ -369,12 +363,15 @@ export class SeriesService {
             throw new NotFoundException('Series not found');
         }
 
-        // FIND ALL POSTS OF SERIES
+        // Only public and approved published posts
         const posts = await this.prisma.client.orm.public.Post
             .where({
-                userId,
+                userId: series.userId,
                 seriesId,
                 deletedAt: null,
+                status: 'PUBLISHED',
+                moderation_status: 'APPROVED',
+                visibility: 'PUBLIC',
             })
             .orderBy([
                 (post) => post.createdAt.asc(),
@@ -382,17 +379,16 @@ export class SeriesService {
             ])
             .all();
 
-        // GET POST IDS
+        // Fetch media
         const postIds = posts.map((post) => Number(post.id));
 
-        // GET MEDIA
         const mediaList = postIds.length > 0
             ? await this.prisma.client.orm.public.PostMedia
                 .where((media) => media.postId.in(postIds))
                 .all()
             : [];
 
-        // ATTACH MEDIA TO EACH POST
+        // Attach media to posts
         const postsWithMedia = posts.map((post) => ({
             ...post,
             media: mediaList.filter(

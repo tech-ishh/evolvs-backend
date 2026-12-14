@@ -155,24 +155,12 @@ export class SeriesController {
     // GET SINGLE SERIES
     // =====================================
 
-    @UseGuards(JwtAuthGuard)
+
     @Get(':seriesId')
     async getSeriesById(
         @Param('seriesId', ParseIntPipe) seriesId: number,
-        @Req() req: any,
     ) {
-        const userId = Number(req.user?.userId);
-
-        if (!Number.isInteger(userId) || userId <= 0) {
-            throw new UnauthorizedException(
-                'Invalid authenticated user',
-            );
-        }
-
-        return this.seriesService.getSeriesById(
-            userId,
-            seriesId,
-        );
+        return this.seriesService.getSeriesById(seriesId);
     }
 
 
