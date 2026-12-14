@@ -16,6 +16,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UpdateUserIdentityDto } from './dto/update-user-identity.dto';
 
 import { SelectCollegeDto } from './dto/select-college.dto';
+import { SelectSchoolDto } from './dto/select-school.dto';
 
 @Controller()
 export class IdentityController {
@@ -129,5 +130,38 @@ export class IdentityController {
 
         return this.identityService.getUserCollege(userId);
     }
+
+
+    // =====================================
+    // SELECT USER SCHOOL
+    // =====================================
+
+    @UseGuards(JwtAuthGuard)
+    @Post('user-identities/select-school')
+    async selectUserSchool(
+        @Req() req: any,
+        @Body() dto: SelectSchoolDto,
+    ) {
+        const userId = Number(req.user.userId);
+
+        return this.identityService.selectUserSchool(
+            userId,
+            dto.schoolSlug,
+        );
+    }
+
+
+    // =====================================
+    // GET USER SCHOOL
+    // =====================================
+
+    @UseGuards(JwtAuthGuard)
+    @Get('user-identities/school')
+    async getUserSchool(@Req() req: any) {
+        const userId = Number(req.user.userId);
+
+        return this.identityService.getUserSchool(userId);
+    }
+
 
 }

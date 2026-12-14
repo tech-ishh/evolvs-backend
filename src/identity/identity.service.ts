@@ -341,4 +341,138 @@ export class IdentityService {
         };
     }
 
+    // select user school 
+
+    async selectUserSchool(
+        userId: number,
+        schoolSlug: string,
+    ) {
+        // 1. Validate School Slug
+        if (!schoolSlug || !schoolSlug.trim()) {
+            throw new BadRequestException(
+                'School slug is required',
+            );
+        }
+
+        // 2. Find School using slug
+        const school = await this.prisma.client.orm.public.School
+            .where({
+                slug: schoolSlug.trim(),
+                isActive: true,
+            })
+            .first();
+
+        if (!school) {
+            throw new NotFoundException('School not found');
+        }
+
+        // 3. Find Student identity type
+        const studentIdentityType =
+            await this.prisma.client.orm.public.IdentityType
+                .where({
+                    slug: 'student',
+                    isActive: true,
+                })
+                .first();
+
+        if (!studentIdentityType) {
+            throw new NotFoundException(
+                'Student identity type not found',
+            );
+        }
+
+        // 4. Check existing Student identity
+        const existingIdentity =
+            await this.prisma.client.orm.public.UserIdentity
+                .where({
+                    userId,
+                    identityTypeId: studentIdentityType.id,
+                })
+                .first();
+
+        let userIdentity;
+
+        // 5. Update or Create Student identity
+        if (existingIdentity) {
+            userIdentity =
+                await this.prisma.client.orm.public.UserIdentity
+                    .where({
+                        id: existingIdentity.id,
+                        userId,
+                    })
+                    .update({
+                        schoolId: school.id,
+                    });
+        } else {
+            userIdentity =
+                await this.prisma.client.orm.public.UserIdentity
+                    .create({
+                        userId,
+                        identityTypeId: studentIdentityType.id,
+                        schoolId: school.id,
+                        isPrimary: false,
+                    });
+        }
+
+        // 6. Return Identity with School details
+        return {
+            success: true,
+            message: 'School selected successfully',
+            identity: userIdentity,
+            school,
+        };
+    }
+
+
+    // =====================================
+    // GET USER SCHOOL
+    // =====================================
+
+    async getUserSchool(userId: number) {
+
+        // 1. Find Student identity type
+        const studentIdentityType =
+            await this.prisma.client.orm.public.IdentityType
+                .where({
+                    slug: 'student',
+                    isActive: true,
+                })
+                .first();
+
+        if (!studentIdentityType) {
+            throw new NotFoundException(
+                'Student identity type not found',
+            );
+        }
+
+        // 2. Find user's Student identity
+        const userIdentity =
+            await this.prisma.client.orm.public.UserIdentity
+                .where({
+                    userId,
+                    identityTypeId: studentIdentityType.id,
+                })
+                .first();
+
+        if (!userIdentity || !userIdentity.schoolId) {
+            return {
+                message: 'No school selected',
+                school: null,
+            };
+        }
+
+        // 3. Get selected School using UUID
+        const school =
+            await this.prisma.client.orm.public.School
+                .where({
+                    id: userIdentity.schoolId,
+                })
+                .first();
+
+        return {
+            school,
+        };
+    }
+
+
 }
