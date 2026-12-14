@@ -184,6 +184,7 @@ export class SeriesService {
     // ADD EXISTING POST TO SERIES
     // =====================================
 
+
     async addPostToSeries(
         userId: number,
         seriesId: number,
@@ -223,6 +224,16 @@ export class SeriesService {
             throw new NotFoundException('Post not found');
         }
 
+        // CHECK POST TYPE
+        if (
+            post.postType !== 'IMAGE' &&
+            post.postType !== 'VIDEO'
+        ) {
+            throw new BadRequestException(
+                'Only Image and Video posts can be added to a Series',
+            );
+        }
+
         // CHECK WHETHER POST ALREADY BELONGS TO A SERIES
         if (post.seriesId !== null) {
             throw new BadRequestException(
@@ -231,7 +242,7 @@ export class SeriesService {
         }
 
         // ADD POST TO SERIES
-        return this.prisma.client.orm.public.Post
+        const updatedPost = await this.prisma.client.orm.public.Post
             .where({
                 id: postId,
                 userId,
@@ -240,6 +251,23 @@ export class SeriesService {
             .update({
                 seriesId,
             });
+
+        // GET POST MEDIA
+        const media = await this.prisma.client.orm.public.PostMedia
+            .where({
+                postId,
+            })
+            .all();
+
+        // RETURN POST WITH MEDIA
+        return {
+            success: true,
+            message: 'Post added to Series successfully',
+            post: {
+                ...updatedPost,
+                media,
+            },
+        };
     }
 
 
