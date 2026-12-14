@@ -247,12 +247,13 @@ export class SeriesService {
     // GET ALL SERIES WITH POSTS
     // =====================================
 
+
     async getAllSeries(userId: number) {
         if (!Number.isInteger(userId) || userId <= 0) {
             throw new BadRequestException('Invalid user ID');
         }
 
-        // FIND ALL USER SERIES
+        // GET ALL USER SERIES
         const seriesList = await this.prisma.client.orm.public.Series
             .where({
                 userId,
@@ -260,17 +261,16 @@ export class SeriesService {
             })
             .all();
 
-        // IF NO SERIES FOUND
         if (seriesList.length === 0) {
             return [];
         }
 
-        // GET ALL SERIES IDS
+        // GET SERIES IDS
         const seriesIds = seriesList.map(
             (series) => Number(series.id),
         );
 
-        // FETCH ALL POSTS BELONGING TO THESE SERIES
+        // GET ALL POSTS
         const allPosts = await this.prisma.client.orm.public.Post
             .where((post) => post.seriesId.in(seriesIds))
             .where((post) => post.userId.eq(userId))
@@ -281,11 +281,27 @@ export class SeriesService {
             ])
             .all();
 
-        // ATTACH POSTS TO THEIR RESPECTIVE SERIES
+        // GET MEDIA FOR ALL POSTS
+        const postIds = allPosts.map((post) => Number(post.id));
+
+        const allMedia = postIds.length > 0
+            ? await this.prisma.client.orm.public.PostMedia
+                .where((media) => media.postId.in(postIds))
+                .all()
+            : [];
+
+        // ATTACH POSTS AND MEDIA TO SERIES
         return seriesList.map((series) => {
-            const seriesPosts = allPosts.filter(
-                (post) => Number(post.seriesId) === Number(series.id),
-            );
+            const seriesPosts = allPosts
+                .filter(
+                    (post) => Number(post.seriesId) === Number(series.id),
+                )
+                .map((post) => ({
+                    ...post,
+                    media: allMedia.filter(
+                        (media) => Number(media.postId) === Number(post.id),
+                    ),
+                }));
 
             return {
                 ...series,
@@ -295,9 +311,11 @@ export class SeriesService {
         });
     }
 
+
     // =====================================
     // GET SINGLE SERIES WITH POSTS
     // =====================================
+
 
     async getSeriesById(
         userId: number,
@@ -323,7 +341,7 @@ export class SeriesService {
             throw new NotFoundException('Series not found');
         }
 
-        // FIND ALL POSTS OF THIS SERIES
+        // FIND ALL POSTS OF SERIES
         const posts = await this.prisma.client.orm.public.Post
             .where({
                 userId,
@@ -336,14 +354,32 @@ export class SeriesService {
             ])
             .all();
 
+        // GET POST IDS
+        const postIds = posts.map((post) => Number(post.id));
+
+        // GET MEDIA
+        const mediaList = postIds.length > 0
+            ? await this.prisma.client.orm.public.PostMedia
+                .where((media) => media.postId.in(postIds))
+                .all()
+            : [];
+
+        // ATTACH MEDIA TO EACH POST
+        const postsWithMedia = posts.map((post) => ({
+            ...post,
+            media: mediaList.filter(
+                (media) => Number(media.postId) === Number(post.id),
+            ),
+        }));
+
         return {
             ...series,
-            posts,
-            totalPosts: posts.length,
+            posts: postsWithMedia,
+            totalPosts: postsWithMedia.length,
         };
     }
 
-    
+
     // =====================================
     // DELETE SERIES (SOFT DELETE)
     // =====================================
