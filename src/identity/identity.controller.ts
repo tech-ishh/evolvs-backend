@@ -8,6 +8,7 @@ import {
     Delete,
     Req,
     UseGuards,
+    ParseIntPipe
 } from '@nestjs/common';
 
 import { IdentityService } from './identity.service';
@@ -17,6 +18,9 @@ import { UpdateUserIdentityDto } from './dto/update-user-identity.dto';
 
 import { SelectCollegeDto } from './dto/select-college.dto';
 import { SelectSchoolDto } from './dto/select-school.dto';
+
+import { CreateIdentityOrgItemDto } from './dto/create-identity-org.dto';
+import { UpdateIdentityOrgDto } from './dto/update-identity-org.dto';
 
 @Controller()
 export class IdentityController {
@@ -163,5 +167,100 @@ export class IdentityController {
         return this.identityService.getUserSchool(userId);
     }
 
+    // PUBLIC GET USER COLLEGE
+    @Get('college/:userId')
+    async getPublicUserCollege(
+        @Param('userId', ParseIntPipe) userId: number,
+    ) {
+        return this.identityService.getPublicUserCollege(userId);
+    }
+
+    // PUBLIC GET USER SCHOOL
+    @Get('school/:userId')
+    async getPublicUserSchool(
+        @Param('userId', ParseIntPipe) userId: number,
+    ) {
+        return this.identityService.getPublicUserSchool(userId);
+    }
+
+
+    // =====================================
+    // CREATE USER IDENTITY ORGS
+    // =====================================
+
+    @UseGuards(JwtAuthGuard)
+    @Post('user-identities/:userIdentityId/identity-orgs')
+    async createIdentityOrgs(
+        @Req() req: any,
+        @Param('userIdentityId', ParseIntPipe) userIdentityId: number,
+        @Body() dto: CreateIdentityOrgItemDto,
+    ) {
+        const userId = Number(req.user.userId);
+
+        return this.identityService.createIdentityOrgs(
+            userId,
+            userIdentityId,
+            dto,
+        );
+    }
+
+
+    // =====================================
+    // GET USER IDENTITY ORGS
+    // =====================================
+
+    @UseGuards(JwtAuthGuard)
+    @Get('user-identities/:userIdentityId/identity-orgs')
+    async getIdentityOrgs(
+        @Req() req: any,
+        @Param('userIdentityId', ParseIntPipe) userIdentityId: number,
+    ) {
+        const userId = Number(req.user.userId);
+
+        return this.identityService.getIdentityOrgs(
+            userId,
+            userIdentityId,
+        );
+    }
+
+
+    // =====================================
+    // UPDATE USER IDENTITY ORG
+    // =====================================
+
+    @UseGuards(JwtAuthGuard)
+    @Patch('identity-orgs/:id')
+    async updateIdentityOrg(
+        @Req() req: any,
+        @Param('id', ParseIntPipe) id: number,
+        @Body() dto: UpdateIdentityOrgDto,
+    ) {
+        const userId = Number(req.user.userId);
+
+        return this.identityService.updateIdentityOrg(
+            userId,
+            id,
+            dto,
+        );
+    }
+
+
+    // =====================================
+    // DELETE USER IDENTITY ORG
+    // =====================================
+
+    @UseGuards(JwtAuthGuard)
+    @Delete('identity-orgs/:id')
+    async deleteIdentityOrg(
+        @Req() req: any,
+        @Param('id', ParseIntPipe) id: number,
+    ) {
+        const userId = Number(req.user.userId);
+
+        return this.identityService.deleteIdentityOrg(
+            userId,
+            id,
+        );
+    }
 
 }

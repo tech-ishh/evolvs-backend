@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'d50fd2247e8ce8c27c6c5f321aaf1c0b784f1c4093ba89a3882a9c90a007b06e'>;
+  StorageHashBase<'620c0bee3e98cfe8f10f33ba6e2a1ea57d59f680d8b8b2ca086ec5c5ac509222'>;
 export type ExecutionHash =
   ExecutionHashBase<'196387b01dece1129f6476476b04b11d4e224c18f2c12fe1b5c566263f8eb033'>;
 export type ProfileHash =
@@ -314,30 +314,13 @@ export type FieldOutputTypes = {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly otp: CodecTypes['pg/text@1']['output'];
     };
-    readonly IdentityCategory: {
+    readonly IdentityOrg: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
-      readonly identityTypeId: CodecTypes['pg/int4@1']['output'];
-      readonly isActive: CodecTypes['pg/bool@1']['output'];
-      readonly name: CodecTypes['pg/text@1']['output'];
-      readonly slug: CodecTypes['pg/text@1']['output'];
-      readonly sortOrder: CodecTypes['pg/int4@1']['output'];
+      readonly identityOrgCategory: CodecTypes['pg/text@1']['output'];
+      readonly identityOrgPlatform: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
-    };
-    readonly IdentityCategoryPlatform: {
-      readonly categoryId: CodecTypes['pg/int4@1']['output'];
-      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
-      readonly id: CodecTypes['pg/int4@1']['output'];
-      readonly platformId: CodecTypes['pg/int4@1']['output'];
-      readonly sortOrder: CodecTypes['pg/int4@1']['output'];
-    };
-    readonly IdentityPlatform: {
-      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
-      readonly id: CodecTypes['pg/int4@1']['output'];
-      readonly isActive: CodecTypes['pg/bool@1']['output'];
-      readonly name: CodecTypes['pg/text@1']['output'];
-      readonly slug: CodecTypes['pg/text@1']['output'];
-      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly userIdentityId: CodecTypes['pg/int4@1']['output'];
     };
     readonly IdentityType: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -510,7 +493,6 @@ export type FieldOutputTypes = {
       readonly collegeId: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
-      readonly identityCategoryPlatformId: CodecTypes['pg/int4@1']['output'] | null;
       readonly identityTypeId: CodecTypes['pg/int4@1']['output'];
       readonly isPrimary: CodecTypes['pg/bool@1']['output'];
       readonly schoolId: CodecTypes['pg/text@1']['output'] | null;
@@ -652,30 +634,13 @@ export type FieldInputTypes = {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly otp: CodecTypes['pg/text@1']['input'];
     };
-    readonly IdentityCategory: {
+    readonly IdentityOrg: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
-      readonly identityTypeId: CodecTypes['pg/int4@1']['input'];
-      readonly isActive: CodecTypes['pg/bool@1']['input'];
-      readonly name: CodecTypes['pg/text@1']['input'];
-      readonly slug: CodecTypes['pg/text@1']['input'];
-      readonly sortOrder: CodecTypes['pg/int4@1']['input'];
+      readonly identityOrgCategory: CodecTypes['pg/text@1']['input'];
+      readonly identityOrgPlatform: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
-    };
-    readonly IdentityCategoryPlatform: {
-      readonly categoryId: CodecTypes['pg/int4@1']['input'];
-      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
-      readonly id: CodecTypes['pg/int4@1']['input'];
-      readonly platformId: CodecTypes['pg/int4@1']['input'];
-      readonly sortOrder: CodecTypes['pg/int4@1']['input'];
-    };
-    readonly IdentityPlatform: {
-      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
-      readonly id: CodecTypes['pg/int4@1']['input'];
-      readonly isActive: CodecTypes['pg/bool@1']['input'];
-      readonly name: CodecTypes['pg/text@1']['input'];
-      readonly slug: CodecTypes['pg/text@1']['input'];
-      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly userIdentityId: CodecTypes['pg/int4@1']['input'];
     };
     readonly IdentityType: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
@@ -848,7 +813,6 @@ export type FieldInputTypes = {
       readonly collegeId: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
-      readonly identityCategoryPlatformId: CodecTypes['pg/int4@1']['input'] | null;
       readonly identityTypeId: CodecTypes['pg/int4@1']['input'];
       readonly isPrimary: CodecTypes['pg/bool@1']['input'];
       readonly schoolId: CodecTypes['pg/text@1']['input'] | null;
@@ -990,30 +954,13 @@ export type StorageColumnTypes = {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly otp: CodecTypes['pg/text@1']['output'];
     };
-    readonly IdentityCategory: {
+    readonly IdentityOrg: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
-      readonly identityTypeId: CodecTypes['pg/int4@1']['output'];
-      readonly isActive: CodecTypes['pg/bool@1']['output'];
-      readonly name: CodecTypes['pg/text@1']['output'];
-      readonly slug: CodecTypes['pg/text@1']['output'];
-      readonly sortOrder: CodecTypes['pg/int4@1']['output'];
+      readonly identityOrgCategory: CodecTypes['pg/text@1']['output'];
+      readonly identityOrgPlatform: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
-    };
-    readonly IdentityCategoryPlatform: {
-      readonly categoryId: CodecTypes['pg/int4@1']['output'];
-      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
-      readonly id: CodecTypes['pg/int4@1']['output'];
-      readonly platformId: CodecTypes['pg/int4@1']['output'];
-      readonly sortOrder: CodecTypes['pg/int4@1']['output'];
-    };
-    readonly IdentityPlatform: {
-      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
-      readonly id: CodecTypes['pg/int4@1']['output'];
-      readonly isActive: CodecTypes['pg/bool@1']['output'];
-      readonly name: CodecTypes['pg/text@1']['output'];
-      readonly slug: CodecTypes['pg/text@1']['output'];
-      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly userIdentityId: CodecTypes['pg/int4@1']['output'];
     };
     readonly IdentityType: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -1186,7 +1133,6 @@ export type StorageColumnTypes = {
       readonly collegeId: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
-      readonly identityCategoryPlatformId: CodecTypes['pg/int4@1']['output'] | null;
       readonly identityTypeId: CodecTypes['pg/int4@1']['output'];
       readonly isPrimary: CodecTypes['pg/bool@1']['output'];
       readonly schoolId: CodecTypes['pg/text@1']['output'] | null;
@@ -1328,30 +1274,13 @@ export type StorageColumnInputTypes = {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly otp: CodecTypes['pg/text@1']['input'];
     };
-    readonly IdentityCategory: {
+    readonly IdentityOrg: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
-      readonly identityTypeId: CodecTypes['pg/int4@1']['input'];
-      readonly isActive: CodecTypes['pg/bool@1']['input'];
-      readonly name: CodecTypes['pg/text@1']['input'];
-      readonly slug: CodecTypes['pg/text@1']['input'];
-      readonly sortOrder: CodecTypes['pg/int4@1']['input'];
+      readonly identityOrgCategory: CodecTypes['pg/text@1']['input'];
+      readonly identityOrgPlatform: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
-    };
-    readonly IdentityCategoryPlatform: {
-      readonly categoryId: CodecTypes['pg/int4@1']['input'];
-      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
-      readonly id: CodecTypes['pg/int4@1']['input'];
-      readonly platformId: CodecTypes['pg/int4@1']['input'];
-      readonly sortOrder: CodecTypes['pg/int4@1']['input'];
-    };
-    readonly IdentityPlatform: {
-      readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
-      readonly id: CodecTypes['pg/int4@1']['input'];
-      readonly isActive: CodecTypes['pg/bool@1']['input'];
-      readonly name: CodecTypes['pg/text@1']['input'];
-      readonly slug: CodecTypes['pg/text@1']['input'];
-      readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly userIdentityId: CodecTypes['pg/int4@1']['input'];
     };
     readonly IdentityType: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
@@ -1524,7 +1453,6 @@ export type StorageColumnInputTypes = {
       readonly collegeId: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
-      readonly identityCategoryPlatformId: CodecTypes['pg/int4@1']['input'] | null;
       readonly identityTypeId: CodecTypes['pg/int4@1']['input'];
       readonly isPrimary: CodecTypes['pg/bool@1']['input'];
       readonly schoolId: CodecTypes['pg/text@1']['input'] | null;
@@ -1684,39 +1612,15 @@ export namespace Models {
     otp: CodecTypes['pg/text@1']['output'];
     readonly [RelationKeys]?: never;
   };
-  export type public_IdentityCategory = {
+  export type public_IdentityOrg = {
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     id: CodecTypes['pg/int4@1']['output'];
-    identityTypeId: CodecTypes['pg/int4@1']['output'];
-    isActive: CodecTypes['pg/bool@1']['output'];
-    name: CodecTypes['pg/text@1']['output'];
-    slug: CodecTypes['pg/text@1']['output'];
-    sortOrder: CodecTypes['pg/int4@1']['output'];
+    identityOrgCategory: CodecTypes['pg/text@1']['output'];
+    identityOrgPlatform: CodecTypes['pg/text@1']['output'];
     updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
-    identityType: public_IdentityType;
-    platforms: public_IdentityCategoryPlatform[];
-    readonly [RelationKeys]?: 'identityType' | 'platforms';
-  };
-  export type public_IdentityCategoryPlatform = {
-    categoryId: CodecTypes['pg/int4@1']['output'];
-    createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
-    id: CodecTypes['pg/int4@1']['output'];
-    platformId: CodecTypes['pg/int4@1']['output'];
-    sortOrder: CodecTypes['pg/int4@1']['output'];
-    category: public_IdentityCategory;
-    platform: public_IdentityPlatform;
-    userIdentities: public_UserIdentity[];
-    readonly [RelationKeys]?: 'category' | 'platform' | 'userIdentities';
-  };
-  export type public_IdentityPlatform = {
-    createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
-    id: CodecTypes['pg/int4@1']['output'];
-    isActive: CodecTypes['pg/bool@1']['output'];
-    name: CodecTypes['pg/text@1']['output'];
-    slug: CodecTypes['pg/text@1']['output'];
-    updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
-    categories: public_IdentityCategoryPlatform[];
-    readonly [RelationKeys]?: 'categories';
+    userIdentityId: CodecTypes['pg/int4@1']['output'];
+    userIdentity: public_UserIdentity;
+    readonly [RelationKeys]?: 'userIdentity';
   };
   export type public_IdentityType = {
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -1725,9 +1629,8 @@ export namespace Models {
     name: CodecTypes['pg/text@1']['output'];
     slug: CodecTypes['pg/text@1']['output'];
     updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
-    categories: public_IdentityCategory[];
     userIdentities: public_UserIdentity[];
-    readonly [RelationKeys]?: 'categories' | 'userIdentities';
+    readonly [RelationKeys]?: 'userIdentities';
   };
   export type public_Message = {
     content: CodecTypes['pg/text@1']['output'];
@@ -1985,18 +1888,16 @@ export namespace Models {
     collegeId: CodecTypes['pg/text@1']['output'] | null;
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     id: CodecTypes['pg/int4@1']['output'];
-    identityCategoryPlatformId: CodecTypes['pg/int4@1']['output'] | null;
     identityTypeId: CodecTypes['pg/int4@1']['output'];
     isPrimary: CodecTypes['pg/bool@1']['output'];
     schoolId: CodecTypes['pg/text@1']['output'] | null;
     userId: CodecTypes['pg/int4@1']['output'];
     college: public_College | null;
-    identityCategoryPlatform: public_IdentityCategoryPlatform | null;
+    identityOrg: public_IdentityOrg[];
     identityType: public_IdentityType;
     school: public_School | null;
     user: public_User;
-    readonly [RelationKeys]?:
-      'college' | 'identityCategoryPlatform' | 'identityType' | 'school' | 'user';
+    readonly [RelationKeys]?: 'college' | 'identityOrg' | 'identityType' | 'school' | 'user';
   };
   export type public_UserLoginSession = {
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -2093,9 +1994,7 @@ export declare const models: {
     Conversation: Models.public_Conversation;
     ConversationParticipant: Models.public_ConversationParticipant;
     EmailOtp: Models.public_EmailOtp;
-    IdentityCategory: Models.public_IdentityCategory;
-    IdentityCategoryPlatform: Models.public_IdentityCategoryPlatform;
-    IdentityPlatform: Models.public_IdentityPlatform;
+    IdentityOrg: Models.public_IdentityOrg;
     IdentityType: Models.public_IdentityType;
     Message: Models.public_Message;
     MessageAttachment: Models.public_MessageAttachment;
@@ -2691,7 +2590,7 @@ type ContractBase = Omit<
               indexes: readonly [];
               foreignKeys: readonly [];
             };
-            readonly IdentityCategory: {
+            readonly IdentityOrg: {
               columns: {
                 readonly createdAt: {
                   readonly nativeType: 'timestamptz';
@@ -2708,183 +2607,12 @@ type ContractBase = Omit<
                     readonly expression: 'autoincrement()';
                   };
                 };
-                readonly identityTypeId: {
-                  readonly nativeType: 'int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                };
-                readonly isActive: {
-                  readonly nativeType: 'bool';
-                  readonly codecId: 'pg/bool@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
-                  };
-                };
-                readonly name: {
+                readonly identityOrgCategory: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                 };
-                readonly slug: {
-                  readonly nativeType: 'text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                };
-                readonly sortOrder: {
-                  readonly nativeType: 'int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
-                  };
-                };
-                readonly updatedAt: {
-                  readonly nativeType: 'timestamptz';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                  readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
-                };
-              };
-              primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['identityTypeId', 'slug'] }];
-              indexes: readonly [
-                {
-                  readonly name: 'IdentityCategory_identityTypeId_idx_9456f122';
-                  readonly prefix: 'IdentityCategory_identityTypeId_idx';
-                  readonly columns: readonly ['identityTypeId'];
-                  readonly unique: false;
-                },
-              ];
-              foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'IdentityCategory';
-                    readonly columns: readonly ['identityTypeId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'IdentityType';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-              ];
-            };
-            readonly IdentityCategoryPlatform: {
-              columns: {
-                readonly categoryId: {
-                  readonly nativeType: 'int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                };
-                readonly createdAt: {
-                  readonly nativeType: 'timestamptz';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                  readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
-                };
-                readonly id: {
-                  readonly nativeType: 'int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'function';
-                    readonly expression: 'autoincrement()';
-                  };
-                };
-                readonly platformId: {
-                  readonly nativeType: 'int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                };
-                readonly sortOrder: {
-                  readonly nativeType: 'int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
-                  };
-                };
-              };
-              primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['categoryId', 'platformId'] }];
-              indexes: readonly [
-                {
-                  readonly name: 'IdentityCategoryPlatform_categoryId_idx_15c304f2';
-                  readonly prefix: 'IdentityCategoryPlatform_categoryId_idx';
-                  readonly columns: readonly ['categoryId'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'IdentityCategoryPlatform_platformId_idx_79bf329b';
-                  readonly prefix: 'IdentityCategoryPlatform_platformId_idx';
-                  readonly columns: readonly ['platformId'];
-                  readonly unique: false;
-                },
-              ];
-              foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'IdentityCategoryPlatform';
-                    readonly columns: readonly ['categoryId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'IdentityCategory';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'IdentityCategoryPlatform';
-                    readonly columns: readonly ['platformId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'IdentityPlatform';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-              ];
-            };
-            readonly IdentityPlatform: {
-              columns: {
-                readonly createdAt: {
-                  readonly nativeType: 'timestamptz';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                  readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
-                };
-                readonly id: {
-                  readonly nativeType: 'int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'function';
-                    readonly expression: 'autoincrement()';
-                  };
-                };
-                readonly isActive: {
-                  readonly nativeType: 'bool';
-                  readonly codecId: 'pg/bool@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
-                  };
-                };
-                readonly name: {
-                  readonly nativeType: 'text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                };
-                readonly slug: {
+                readonly identityOrgPlatform: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
@@ -2895,11 +2623,36 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                 };
+                readonly userIdentityId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['slug'] }];
-              indexes: readonly [];
-              foreignKeys: readonly [];
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'IdentityOrg_userIdentityId_idx_4c46d29b';
+                  readonly prefix: 'IdentityOrg_userIdentityId_idx';
+                  readonly columns: readonly ['userIdentityId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'IdentityOrg';
+                    readonly columns: readonly ['userIdentityId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UserIdentity';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
             };
             readonly IdentityType: {
               columns: {
@@ -4246,11 +3999,6 @@ type ContractBase = Omit<
                     readonly expression: 'autoincrement()';
                   };
                 };
-                readonly identityCategoryPlatformId: {
-                  readonly nativeType: 'int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: true;
-                };
                 readonly identityTypeId: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
@@ -4283,12 +4031,6 @@ type ContractBase = Omit<
                   readonly name: 'UserIdentity_collegeId_idx_3772120b';
                   readonly prefix: 'UserIdentity_collegeId_idx';
                   readonly columns: readonly ['collegeId'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'UserIdentity_identityCategoryPlatformId_idx_a2c32265';
-                  readonly prefix: 'UserIdentity_identityCategoryPlatformId_idx';
-                  readonly columns: readonly ['identityCategoryPlatformId'];
                   readonly unique: false;
                 },
                 {
@@ -4332,18 +4074,6 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'IdentityType';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'UserIdentity';
-                    readonly columns: readonly ['identityCategoryPlatformId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'IdentityCategoryPlatform';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -5090,17 +4820,9 @@ type ContractBase = Omit<
       readonly model: 'ConversationParticipant';
     };
     readonly EmailOtp: { readonly namespace: 'public' & NamespaceId; readonly model: 'EmailOtp' };
-    readonly IdentityCategory: {
+    readonly IdentityOrg: {
       readonly namespace: 'public' & NamespaceId;
-      readonly model: 'IdentityCategory';
-    };
-    readonly IdentityCategoryPlatform: {
-      readonly namespace: 'public' & NamespaceId;
-      readonly model: 'IdentityCategoryPlatform';
-    };
-    readonly IdentityPlatform: {
-      readonly namespace: 'public' & NamespaceId;
-      readonly model: 'IdentityPlatform';
+      readonly model: 'IdentityOrg';
     };
     readonly IdentityType: {
       readonly namespace: 'public' & NamespaceId;
@@ -5653,7 +5375,7 @@ type ContractBase = Omit<
               };
             };
           };
-          readonly IdentityCategory: {
+          readonly IdentityOrg: {
             readonly fields: {
               readonly createdAt: {
                 readonly nullable: false;
@@ -5666,25 +5388,13 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly identityTypeId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly isActive: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
-              };
-              readonly name: {
+              readonly identityOrgCategory: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly slug: {
+              readonly identityOrgPlatform: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly sortOrder: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly updatedAt: {
                 readonly nullable: false;
@@ -5693,178 +5403,35 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                 };
               };
-            };
-            readonly relations: {
-              readonly identityType: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'IdentityType';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['identityTypeId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-              readonly platforms: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'IdentityCategoryPlatform';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['categoryId'];
-                };
-              };
-            };
-            readonly storage: {
-              readonly table: 'IdentityCategory';
-              readonly namespaceId: 'public';
-              readonly fields: {
-                readonly createdAt: { readonly column: 'createdAt' };
-                readonly id: { readonly column: 'id' };
-                readonly identityTypeId: { readonly column: 'identityTypeId' };
-                readonly isActive: { readonly column: 'isActive' };
-                readonly name: { readonly column: 'name' };
-                readonly slug: { readonly column: 'slug' };
-                readonly sortOrder: { readonly column: 'sortOrder' };
-                readonly updatedAt: { readonly column: 'updatedAt' };
-              };
-            };
-          };
-          readonly IdentityCategoryPlatform: {
-            readonly fields: {
-              readonly categoryId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly createdAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                };
-              };
-              readonly id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly platformId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly sortOrder: {
+              readonly userIdentityId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
             };
             readonly relations: {
-              readonly category: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'IdentityCategory';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['categoryId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-              readonly platform: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'IdentityPlatform';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['platformId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-              readonly userIdentities: {
+              readonly userIdentity: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'UserIdentity';
                 };
-                readonly cardinality: '1:N';
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
                 readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['identityCategoryPlatformId'];
+                  readonly localFields: readonly ['userIdentityId'];
+                  readonly targetFields: readonly ['id'];
                 };
               };
             };
             readonly storage: {
-              readonly table: 'IdentityCategoryPlatform';
-              readonly namespaceId: 'public';
-              readonly fields: {
-                readonly categoryId: { readonly column: 'categoryId' };
-                readonly createdAt: { readonly column: 'createdAt' };
-                readonly id: { readonly column: 'id' };
-                readonly platformId: { readonly column: 'platformId' };
-                readonly sortOrder: { readonly column: 'sortOrder' };
-              };
-            };
-          };
-          readonly IdentityPlatform: {
-            readonly fields: {
-              readonly createdAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                };
-              };
-              readonly id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly isActive: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
-              };
-              readonly name: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly slug: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly updatedAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-temporal@1';
-                };
-              };
-            };
-            readonly relations: {
-              readonly categories: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'IdentityCategoryPlatform';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['platformId'];
-                };
-              };
-            };
-            readonly storage: {
-              readonly table: 'IdentityPlatform';
+              readonly table: 'IdentityOrg';
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
-                readonly isActive: { readonly column: 'isActive' };
-                readonly name: { readonly column: 'name' };
-                readonly slug: { readonly column: 'slug' };
+                readonly identityOrgCategory: { readonly column: 'identityOrgCategory' };
+                readonly identityOrgPlatform: { readonly column: 'identityOrgPlatform' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly userIdentityId: { readonly column: 'userIdentityId' };
               };
             };
           };
@@ -5902,17 +5469,6 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
-              readonly categories: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'IdentityCategory';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['identityTypeId'];
-                };
-              };
               readonly userIdentities: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -7373,10 +6929,6 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly identityCategoryPlatformId: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
               readonly identityTypeId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -7407,16 +6959,15 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
-              readonly identityCategoryPlatform: {
+              readonly identityOrg: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'IdentityCategoryPlatform';
+                  readonly model: 'IdentityOrg';
                 };
-                readonly cardinality: 'N:1';
-                readonly nullable: true;
+                readonly cardinality: '1:N';
                 readonly on: {
-                  readonly localFields: readonly ['identityCategoryPlatformId'];
-                  readonly targetFields: readonly ['id'];
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userIdentityId'];
                 };
               };
               readonly identityType: {
@@ -7460,9 +7011,6 @@ type ContractBase = Omit<
                 readonly collegeId: { readonly column: 'collegeId' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
-                readonly identityCategoryPlatformId: {
-                  readonly column: 'identityCategoryPlatformId';
-                };
                 readonly identityTypeId: { readonly column: 'identityTypeId' };
                 readonly isPrimary: { readonly column: 'isPrimary' };
                 readonly schoolId: { readonly column: 'schoolId' };

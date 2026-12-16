@@ -1,0 +1,356 @@
+[
+  {
+    "id": "dropConstraint.UserIdentity.UserIdentity_identityCategoryPlatformId_fkey",
+    "label": "Drop constraint \"UserIdentity_identityCategoryPlatformId_fkey\" on \"UserIdentity\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "UserIdentity_identityCategoryPlatformId_fkey",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"UserIdentity_identityCategoryPlatformId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserIdentity_identityCategoryPlatformId_fkey",
+          "public",
+          "\"public\".\"UserIdentity\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"UserIdentity_identityCategoryPlatformId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"UserIdentity\" DROP CONSTRAINT \"UserIdentity_identityCategoryPlatformId_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"UserIdentity_identityCategoryPlatformId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserIdentity_identityCategoryPlatformId_fkey",
+          "public",
+          "\"public\".\"UserIdentity\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.UserIdentity.UserIdentity_identityCategoryPlatformId_idx_a2c32265",
+    "label": "Drop index \"UserIdentity_identityCategoryPlatformId_idx_a2c32265\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "UserIdentity_identityCategoryPlatformId_idx_a2c32265",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"UserIdentity_identityCategoryPlatformId_idx_a2c32265\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserIdentity_identityCategoryPlatformId_idx_a2c32265\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"UserIdentity_identityCategoryPlatformId_idx_a2c32265\"",
+        "sql": "DROP INDEX \"public\".\"UserIdentity_identityCategoryPlatformId_idx_a2c32265\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"UserIdentity_identityCategoryPlatformId_idx_a2c32265\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserIdentity_identityCategoryPlatformId_idx_a2c32265\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.UserIdentity.identityCategoryPlatformId",
+    "label": "Drop column \"identityCategoryPlatformId\" from \"UserIdentity\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "identityCategoryPlatformId",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"identityCategoryPlatformId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserIdentity",
+          "identityCategoryPlatformId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"identityCategoryPlatformId\"",
+        "sql": "ALTER TABLE \"public\".\"UserIdentity\" DROP COLUMN \"identityCategoryPlatformId\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"identityCategoryPlatformId\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserIdentity",
+          "identityCategoryPlatformId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropTable.IdentityCategoryPlatform",
+    "label": "Drop table \"IdentityCategoryPlatform\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "IdentityCategoryPlatform"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"IdentityCategoryPlatform\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategoryPlatform\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"IdentityCategoryPlatform\"",
+        "sql": "DROP TABLE \"public\".\"IdentityCategoryPlatform\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"IdentityCategoryPlatform\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategoryPlatform\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropTable.IdentityCategory",
+    "label": "Drop table \"IdentityCategory\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "IdentityCategory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"IdentityCategory\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategory\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"IdentityCategory\"",
+        "sql": "DROP TABLE \"public\".\"IdentityCategory\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"IdentityCategory\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityCategory\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropTable.IdentityPlatform",
+    "label": "Drop table \"IdentityPlatform\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "IdentityPlatform"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"IdentityPlatform\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityPlatform\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"IdentityPlatform\"",
+        "sql": "DROP TABLE \"public\".\"IdentityPlatform\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"IdentityPlatform\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityPlatform\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.IdentityOrg",
+    "label": "Create table \"IdentityOrg\"",
+    "summary": "Creates table \"IdentityOrg\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "IdentityOrg"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"IdentityOrg\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityOrg\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"IdentityOrg\"",
+        "sql": "CREATE TABLE \"public\".\"IdentityOrg\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"identityOrgCategory\" text NOT NULL,\n  \"identityOrgPlatform\" text NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"userIdentityId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"IdentityOrg\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityOrg\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.IdentityOrg.IdentityOrg_userIdentityId_idx_4c46d29b",
+    "label": "Create index \"IdentityOrg_userIdentityId_idx_4c46d29b\" on \"IdentityOrg\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "IdentityOrg_userIdentityId_idx_4c46d29b",
+        "table": "IdentityOrg"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"IdentityOrg_userIdentityId_idx_4c46d29b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityOrg_userIdentityId_idx_4c46d29b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"IdentityOrg_userIdentityId_idx_4c46d29b\"",
+        "sql": "CREATE INDEX \"IdentityOrg_userIdentityId_idx_4c46d29b\" ON \"public\".\"IdentityOrg\" (\"userIdentityId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"IdentityOrg_userIdentityId_idx_4c46d29b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityOrg_userIdentityId_idx_4c46d29b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.IdentityOrg.IdentityOrg_userIdentityId_fkey",
+    "label": "Add foreign key \"IdentityOrg_userIdentityId_fkey\" on \"IdentityOrg\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "IdentityOrg_userIdentityId_fkey",
+        "table": "IdentityOrg"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"IdentityOrg_userIdentityId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityOrg_userIdentityId_fkey",
+          "public",
+          "\"public\".\"IdentityOrg\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"IdentityOrg_userIdentityId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"IdentityOrg\"\nADD CONSTRAINT \"IdentityOrg_userIdentityId_fkey\"\nFOREIGN KEY (\"userIdentityId\")\nREFERENCES \"public\".\"UserIdentity\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"IdentityOrg_userIdentityId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityOrg_userIdentityId_fkey",
+          "public",
+          "\"public\".\"IdentityOrg\""
+        ]
+      }
+    ]
+  }
+]

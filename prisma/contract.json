@@ -36,16 +36,8 @@
       "model": "EmailOtp",
       "namespace": "public"
     },
-    "IdentityCategory": {
-      "model": "IdentityCategory",
-      "namespace": "public"
-    },
-    "IdentityCategoryPlatform": {
-      "model": "IdentityCategoryPlatform",
-      "namespace": "public"
-    },
-    "IdentityPlatform": {
-      "model": "IdentityPlatform",
+    "IdentityOrg": {
+      "model": "IdentityOrg",
       "namespace": "public"
     },
     "IdentityType": {
@@ -1234,7 +1226,7 @@
               "table": "EmailOtp"
             }
           },
-          "IdentityCategory": {
+          "IdentityOrg": {
             "fields": {
               "createdAt": {
                 "nullable": false,
@@ -1250,38 +1242,17 @@
                   "kind": "scalar"
                 }
               },
-              "identityTypeId": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
-                }
-              },
-              "isActive": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/bool@1",
-                  "kind": "scalar"
-                }
-              },
-              "name": {
+              "identityOrgCategory": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
-              "slug": {
+              "identityOrgPlatform": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "sortOrder": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
@@ -1291,103 +1262,8 @@
                   "codecId": "pg/timestamptz-temporal@1",
                   "kind": "scalar"
                 }
-              }
-            },
-            "relations": {
-              "identityType": {
-                "cardinality": "N:1",
-                "nullable": false,
-                "on": {
-                  "localFields": [
-                    "identityTypeId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "IdentityType",
-                  "namespace": "public"
-                }
               },
-              "platforms": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "categoryId"
-                  ]
-                },
-                "to": {
-                  "model": "IdentityCategoryPlatform",
-                  "namespace": "public"
-                }
-              }
-            },
-            "storage": {
-              "fields": {
-                "createdAt": {
-                  "column": "createdAt"
-                },
-                "id": {
-                  "column": "id"
-                },
-                "identityTypeId": {
-                  "column": "identityTypeId"
-                },
-                "isActive": {
-                  "column": "isActive"
-                },
-                "name": {
-                  "column": "name"
-                },
-                "slug": {
-                  "column": "slug"
-                },
-                "sortOrder": {
-                  "column": "sortOrder"
-                },
-                "updatedAt": {
-                  "column": "updatedAt"
-                }
-              },
-              "namespaceId": "public",
-              "table": "IdentityCategory"
-            }
-          },
-          "IdentityCategoryPlatform": {
-            "fields": {
-              "categoryId": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
-                }
-              },
-              "createdAt": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/timestamptz-temporal@1",
-                  "kind": "scalar"
-                }
-              },
-              "id": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
-                }
-              },
-              "platformId": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
-                }
-              },
-              "sortOrder": {
+              "userIdentityId": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
@@ -1396,46 +1272,15 @@
               }
             },
             "relations": {
-              "category": {
+              "userIdentity": {
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
                   "localFields": [
-                    "categoryId"
+                    "userIdentityId"
                   ],
                   "targetFields": [
                     "id"
-                  ]
-                },
-                "to": {
-                  "model": "IdentityCategory",
-                  "namespace": "public"
-                }
-              },
-              "platform": {
-                "cardinality": "N:1",
-                "nullable": false,
-                "on": {
-                  "localFields": [
-                    "platformId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "IdentityPlatform",
-                  "namespace": "public"
-                }
-              },
-              "userIdentities": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "identityCategoryPlatformId"
                   ]
                 },
                 "to": {
@@ -1446,111 +1291,27 @@
             },
             "storage": {
               "fields": {
-                "categoryId": {
-                  "column": "categoryId"
-                },
                 "createdAt": {
                   "column": "createdAt"
                 },
                 "id": {
                   "column": "id"
                 },
-                "platformId": {
-                  "column": "platformId"
+                "identityOrgCategory": {
+                  "column": "identityOrgCategory"
                 },
-                "sortOrder": {
-                  "column": "sortOrder"
-                }
-              },
-              "namespaceId": "public",
-              "table": "IdentityCategoryPlatform"
-            }
-          },
-          "IdentityPlatform": {
-            "fields": {
-              "createdAt": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/timestamptz-temporal@1",
-                  "kind": "scalar"
-                }
-              },
-              "id": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
-                }
-              },
-              "isActive": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/bool@1",
-                  "kind": "scalar"
-                }
-              },
-              "name": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "slug": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "updatedAt": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/timestamptz-temporal@1",
-                  "kind": "scalar"
-                }
-              }
-            },
-            "relations": {
-              "categories": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "platformId"
-                  ]
-                },
-                "to": {
-                  "model": "IdentityCategoryPlatform",
-                  "namespace": "public"
-                }
-              }
-            },
-            "storage": {
-              "fields": {
-                "createdAt": {
-                  "column": "createdAt"
-                },
-                "id": {
-                  "column": "id"
-                },
-                "isActive": {
-                  "column": "isActive"
-                },
-                "name": {
-                  "column": "name"
-                },
-                "slug": {
-                  "column": "slug"
+                "identityOrgPlatform": {
+                  "column": "identityOrgPlatform"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "userIdentityId": {
+                  "column": "userIdentityId"
                 }
               },
               "namespaceId": "public",
-              "table": "IdentityPlatform"
+              "table": "IdentityOrg"
             }
           },
           "IdentityType": {
@@ -1599,21 +1360,6 @@
               }
             },
             "relations": {
-              "categories": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "identityTypeId"
-                  ]
-                },
-                "to": {
-                  "model": "IdentityCategory",
-                  "namespace": "public"
-                }
-              },
               "userIdentities": {
                 "cardinality": "1:N",
                 "on": {
@@ -3940,13 +3686,6 @@
                   "kind": "scalar"
                 }
               },
-              "identityCategoryPlatformId": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
-                }
-              },
               "identityTypeId": {
                 "nullable": false,
                 "type": {
@@ -3993,19 +3732,18 @@
                   "namespace": "public"
                 }
               },
-              "identityCategoryPlatform": {
-                "cardinality": "N:1",
-                "nullable": true,
+              "identityOrg": {
+                "cardinality": "1:N",
                 "on": {
                   "localFields": [
-                    "identityCategoryPlatformId"
+                    "id"
                   ],
                   "targetFields": [
-                    "id"
+                    "userIdentityId"
                   ]
                 },
                 "to": {
-                  "model": "IdentityCategoryPlatform",
+                  "model": "IdentityOrg",
                   "namespace": "public"
                 }
               },
@@ -4068,9 +3806,6 @@
                 },
                 "id": {
                   "column": "id"
-                },
-                "identityCategoryPlatformId": {
-                  "column": "identityCategoryPlatformId"
                 },
                 "identityTypeId": {
                   "column": "identityTypeId"
@@ -5672,7 +5407,7 @@
               },
               "uniques": []
             },
-            "IdentityCategory": {
+            "IdentityOrg": {
               "columns": {
                 "createdAt": {
                   "codecId": "pg/timestamptz-temporal@1",
@@ -5692,235 +5427,12 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
-                "identityTypeId": {
-                  "codecId": "pg/int4@1",
-                  "nativeType": "int4",
-                  "nullable": false
-                },
-                "isActive": {
-                  "codecId": "pg/bool@1",
-                  "default": {
-                    "kind": "literal",
-                    "value": true
-                  },
-                  "nativeType": "bool",
-                  "nullable": false
-                },
-                "name": {
+                "identityOrgCategory": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
                   "nullable": false
                 },
-                "slug": {
-                  "codecId": "pg/text@1",
-                  "nativeType": "text",
-                  "nullable": false
-                },
-                "sortOrder": {
-                  "codecId": "pg/int4@1",
-                  "default": {
-                    "kind": "literal",
-                    "value": 0
-                  },
-                  "nativeType": "int4",
-                  "nullable": false
-                },
-                "updatedAt": {
-                  "codecId": "pg/timestamptz-temporal@1",
-                  "default": {
-                    "expression": "now()",
-                    "kind": "function"
-                  },
-                  "nativeType": "timestamptz",
-                  "nullable": false
-                }
-              },
-              "foreignKeys": [
-                {
-                  "onDelete": "cascade",
-                  "source": {
-                    "columns": [
-                      "identityTypeId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "IdentityCategory"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "IdentityType"
-                  }
-                }
-              ],
-              "indexes": [
-                {
-                  "columns": [
-                    "identityTypeId"
-                  ],
-                  "name": "IdentityCategory_identityTypeId_idx_9456f122",
-                  "prefix": "IdentityCategory_identityTypeId_idx",
-                  "unique": false
-                }
-              ],
-              "primaryKey": {
-                "columns": [
-                  "id"
-                ]
-              },
-              "uniques": [
-                {
-                  "columns": [
-                    "identityTypeId",
-                    "slug"
-                  ]
-                }
-              ]
-            },
-            "IdentityCategoryPlatform": {
-              "columns": {
-                "categoryId": {
-                  "codecId": "pg/int4@1",
-                  "nativeType": "int4",
-                  "nullable": false
-                },
-                "createdAt": {
-                  "codecId": "pg/timestamptz-temporal@1",
-                  "default": {
-                    "expression": "now()",
-                    "kind": "function"
-                  },
-                  "nativeType": "timestamptz",
-                  "nullable": false
-                },
-                "id": {
-                  "codecId": "pg/int4@1",
-                  "default": {
-                    "expression": "autoincrement()",
-                    "kind": "function"
-                  },
-                  "nativeType": "int4",
-                  "nullable": false
-                },
-                "platformId": {
-                  "codecId": "pg/int4@1",
-                  "nativeType": "int4",
-                  "nullable": false
-                },
-                "sortOrder": {
-                  "codecId": "pg/int4@1",
-                  "default": {
-                    "kind": "literal",
-                    "value": 0
-                  },
-                  "nativeType": "int4",
-                  "nullable": false
-                }
-              },
-              "foreignKeys": [
-                {
-                  "onDelete": "cascade",
-                  "source": {
-                    "columns": [
-                      "categoryId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "IdentityCategoryPlatform"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "IdentityCategory"
-                  }
-                },
-                {
-                  "onDelete": "cascade",
-                  "source": {
-                    "columns": [
-                      "platformId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "IdentityCategoryPlatform"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "IdentityPlatform"
-                  }
-                }
-              ],
-              "indexes": [
-                {
-                  "columns": [
-                    "categoryId"
-                  ],
-                  "name": "IdentityCategoryPlatform_categoryId_idx_15c304f2",
-                  "prefix": "IdentityCategoryPlatform_categoryId_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "platformId"
-                  ],
-                  "name": "IdentityCategoryPlatform_platformId_idx_79bf329b",
-                  "prefix": "IdentityCategoryPlatform_platformId_idx",
-                  "unique": false
-                }
-              ],
-              "primaryKey": {
-                "columns": [
-                  "id"
-                ]
-              },
-              "uniques": [
-                {
-                  "columns": [
-                    "categoryId",
-                    "platformId"
-                  ]
-                }
-              ]
-            },
-            "IdentityPlatform": {
-              "columns": {
-                "createdAt": {
-                  "codecId": "pg/timestamptz-temporal@1",
-                  "default": {
-                    "expression": "now()",
-                    "kind": "function"
-                  },
-                  "nativeType": "timestamptz",
-                  "nullable": false
-                },
-                "id": {
-                  "codecId": "pg/int4@1",
-                  "default": {
-                    "expression": "autoincrement()",
-                    "kind": "function"
-                  },
-                  "nativeType": "int4",
-                  "nullable": false
-                },
-                "isActive": {
-                  "codecId": "pg/bool@1",
-                  "default": {
-                    "kind": "literal",
-                    "value": true
-                  },
-                  "nativeType": "bool",
-                  "nullable": false
-                },
-                "name": {
-                  "codecId": "pg/text@1",
-                  "nativeType": "text",
-                  "nullable": false
-                },
-                "slug": {
+                "identityOrgPlatform": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
                   "nullable": false
@@ -5933,22 +5445,48 @@
                   },
                   "nativeType": "timestamptz",
                   "nullable": false
+                },
+                "userIdentityId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
                 }
               },
-              "foreignKeys": [],
-              "indexes": [],
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userIdentityId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "IdentityOrg"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UserIdentity"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "userIdentityId"
+                  ],
+                  "name": "IdentityOrg_userIdentityId_idx_4c46d29b",
+                  "prefix": "IdentityOrg_userIdentityId_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
                 ]
               },
-              "uniques": [
-                {
-                  "columns": [
-                    "slug"
-                  ]
-                }
-              ]
+              "uniques": []
             },
             "IdentityType": {
               "columns": {
@@ -7802,11 +7340,6 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
-                "identityCategoryPlatformId": {
-                  "codecId": "pg/int4@1",
-                  "nativeType": "int4",
-                  "nullable": true
-                },
                 "identityTypeId": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -7868,22 +7401,6 @@
                   }
                 },
                 {
-                  "source": {
-                    "columns": [
-                      "identityCategoryPlatformId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "UserIdentity"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "IdentityCategoryPlatform"
-                  }
-                },
-                {
                   "onDelete": "setNull",
                   "source": {
                     "columns": [
@@ -7925,14 +7442,6 @@
                   ],
                   "name": "UserIdentity_collegeId_idx_3772120b",
                   "prefix": "UserIdentity_collegeId_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "identityCategoryPlatformId"
-                  ],
-                  "name": "UserIdentity_identityCategoryPlatformId_idx_a2c32265",
-                  "prefix": "UserIdentity_identityCategoryPlatformId_idx",
                   "unique": false
                 },
                 {
@@ -9009,7 +8518,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d50fd2247e8ce8c27c6c5f321aaf1c0b784f1c4093ba89a3882a9c90a007b06e"
+    "storageHash": "620c0bee3e98cfe8f10f33ba6e2a1ea57d59f680d8b8b2ca086ec5c5ac509222"
   },
   "execution": {
     "executionHash": "196387b01dece1129f6476476b04b11d4e224c18f2c12fe1b5c566263f8eb033",
