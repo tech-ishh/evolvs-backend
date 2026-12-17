@@ -1,4 +1,11 @@
+import { IsOptional, IsString } from 'class-validator';
+
 export class CreateIdentityOrgItemDto {
-    identityOrgCategory: string;
-    identityOrgPlatform: string;
+    @IsOptional()
+    @IsString()
+    identityOrgCategory?: string;
+
+    @IsOptional()
+    @IsString()
+    identityOrgPlatform?: string;
 }

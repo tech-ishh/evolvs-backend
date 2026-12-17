@@ -638,25 +638,16 @@ export class IdentityService {
     // =====================================
 
 
+
     async createIdentityOrgs(
         userId: number,
         userIdentityId: number,
         dto: {
-            identityOrgCategory: string;
-            identityOrgPlatform: string;
+            identityOrgCategory?: string;
+            identityOrgPlatform?: string;
         },
     ) {
-        // 1. Validate input
-        if (
-            !dto.identityOrgCategory?.trim() ||
-            !dto.identityOrgPlatform?.trim()
-        ) {
-            throw new BadRequestException(
-                'Category and platform are required',
-            );
-        }
-
-        // 2. Verify UserIdentity ownership
+        // 1. Verify UserIdentity ownership
         const userIdentity =
             await this.prisma.client.orm.public.UserIdentity
                 .where({
@@ -669,7 +660,21 @@ export class IdentityService {
             throw new NotFoundException('User identity not found');
         }
 
-        // 3. Check existing IdentityOrg
+        // 2. Read optional values
+        const category = dto?.identityOrgCategory?.trim();
+        const platform = dto?.identityOrgPlatform?.trim();
+
+        // 3. Both fields are optional.
+        // Do not save an incomplete record.
+        if (!category || !platform) {
+            return {
+                success: true,
+                message: 'Category or platform not selected. Nothing saved.',
+                identityOrg: null,
+            };
+        }
+
+        // 4. Check existing record
         const existingIdentityOrg =
             await this.prisma.client.orm.public.IdentityOrg
                 .where({
@@ -677,18 +682,31 @@ export class IdentityService {
                 })
                 .first();
 
+        // 5. Update existing record instead of creating duplicate
         if (existingIdentityOrg) {
-            throw new BadRequestException(
-                'Identity organization already exists. Use update API.',
-            );
+            const updatedRecord =
+                await this.prisma.client.orm.public.IdentityOrg
+                    .where({
+                        id: existingIdentityOrg.id,
+                    })
+                    .update({
+                        identityOrgCategory: category,
+                        identityOrgPlatform: platform,
+                    });
+
+            return {
+                success: true,
+                message: 'Identity organization updated successfully',
+                identityOrg: updatedRecord,
+            };
         }
 
-        // 4. Create single record
+        // 6. Create new record
         const createdRecord =
             await this.prisma.client.orm.public.IdentityOrg.create({
                 userIdentityId,
-                identityOrgCategory: dto.identityOrgCategory.trim(),
-                identityOrgPlatform: dto.identityOrgPlatform.trim(),
+                identityOrgCategory: category,
+                identityOrgPlatform: platform,
             });
 
         return {
@@ -697,7 +715,6 @@ export class IdentityService {
             identityOrg: createdRecord,
         };
     }
-
 
 
     // =====================================
