@@ -441,6 +441,14 @@ export class PostsService {
     buffer: Buffer,
     postId: number,
   ): Promise<string> {
+    const startTime = Date.now();
+
+    console.log('[VIDEO UPLOAD] Cloudinary upload started:', {
+      postId,
+      fileSizeMB: Number((buffer.length / (1024 * 1024)).toFixed(2)),
+      startedAt: new Date().toISOString(),
+    });
+
     return new Promise<string>((resolve, reject) => {
       const stream = this.cloudinaryClient.uploader.upload_stream(
         {
@@ -448,7 +456,16 @@ export class PostsService {
           resource_type: 'video',
         },
         (error, result) => {
+          const duration = Date.now() - startTime;
+
           if (error) {
+            console.error('[VIDEO UPLOAD] Cloudinary failed:', {
+              postId,
+              durationMs: duration,
+              durationSeconds: (duration / 1000).toFixed(2),
+              error,
+            });
+
             reject(error);
             return;
           }
@@ -458,6 +475,14 @@ export class PostsService {
             return;
           }
 
+          console.log('[VIDEO UPLOAD] Cloudinary upload completed:', {
+            postId,
+            durationMs: duration,
+            durationSeconds: (duration / 1000).toFixed(2),
+            uploadedBytes: result.bytes,
+            format: result.format,
+          });
+
           resolve(result.secure_url);
         },
       );
@@ -465,23 +490,55 @@ export class PostsService {
       stream.end(buffer);
     });
   }
-
   // =====================================
   // SAVE MEDIA DETAILS
   // =====================================
+
 
   private async savePostMedia(
     postId: number,
     mediaUrl: string,
     mediaType: 'IMAGE' | 'VIDEO',
   ) {
-    return this.prisma.client.orm.public.PostMedia.create({
+    const startTime = Date.now();
+
+    console.log('[POST MEDIA] Database save started:', {
       postId,
       mediaType,
-      mediaUrl,
-      position: 0,
+      startedAt: new Date().toISOString(),
     });
+
+    try {
+      const media = await this.prisma.client.orm.public.PostMedia.create({
+        postId,
+        mediaType,
+        mediaUrl,
+        position: 0,
+      });
+
+      console.log('[POST MEDIA] Database save completed:', {
+        postId,
+        mediaType,
+        durationMs: Date.now() - startTime,
+        durationSeconds: (
+          (Date.now() - startTime) / 1000
+        ).toFixed(2),
+      });
+
+      return media;
+    } catch (error) {
+      console.error('[POST MEDIA] Database save failed:', {
+        postId,
+        mediaType,
+        durationMs: Date.now() - startTime,
+        error,
+      });
+
+      throw error;
+    }
   }
+
+
 
   private async saveMixedPostMedia(
     postId: number,
@@ -490,22 +547,59 @@ export class PostsService {
     sequence: number,
     file: UploadedMediaFile,
   ) {
-    return this.prisma.client.orm.public.PostMedia.create({
+    const startTime = Date.now();
+
+    console.log('[MIXED POST MEDIA] Database save started:', {
       postId,
       mediaType,
-      mediaUrl,
-      position: 0,
       sequence,
-      altText:
-        mediaType === 'DOCUMENT'
-          ? file.originalname ?? null
-          : null,
-      metadata: {
-        originalName: file.originalname ?? null,
-        mimeType: file.mimetype,
-        fileSize: file.size,
-      },
+      fileSizeMB: Number(
+        (file.size / (1024 * 1024)).toFixed(2),
+      ),
+      mimeType: file.mimetype,
+      startedAt: new Date().toISOString(),
     });
+
+    try {
+      const media = await this.prisma.client.orm.public.PostMedia.create({
+        postId,
+        mediaType,
+        mediaUrl,
+        position: 0,
+        sequence,
+        altText:
+          mediaType === 'DOCUMENT'
+            ? file.originalname ?? null
+            : null,
+        metadata: {
+          originalName: file.originalname ?? null,
+          mimeType: file.mimetype,
+          fileSize: file.size,
+        },
+      });
+
+      console.log('[MIXED POST MEDIA] Database save completed:', {
+        postId,
+        mediaType,
+        sequence,
+        durationMs: Date.now() - startTime,
+        durationSeconds: (
+          (Date.now() - startTime) / 1000
+        ).toFixed(2),
+      });
+
+      return media;
+    } catch (error) {
+      console.error('[MIXED POST MEDIA] Database save failed:', {
+        postId,
+        mediaType,
+        sequence,
+        durationMs: Date.now() - startTime,
+        error,
+      });
+
+      throw error;
+    }
   }
 
   // =====================================
@@ -592,6 +686,7 @@ export class PostsService {
   // CREATE POST WITH VIDEO
   // =====================================
 
+
   async createPostWithVideo(
     userId: number,
     caption: string,
@@ -599,7 +694,28 @@ export class PostsService {
     skillIds: number[] = [],
     seriesId?: number,
   ) {
+    const totalStartTime = Date.now();
+
+    console.log('\n========== VIDEO POST START ==========');
+    console.log('[VIDEO POST] Request details:', {
+      userId,
+      fileSizeMB: file?.buffer
+        ? Number((file.buffer.length / (1024 * 1024)).toFixed(2))
+        : 0,
+      mimeType: file?.mimetype,
+      skillCount: skillIds.length,
+      startedAt: new Date().toISOString(),
+    });
+
+    const validationStartTime = Date.now();
+
     this.validateVideo(file);
+
+    console.log('[VIDEO POST] Video validation completed:', {
+      durationMs: Date.now() - validationStartTime,
+    });
+
+    const postCreateStartTime = Date.now();
 
     const post = await this.prisma.client.orm.public.Post.create({
       userId,
@@ -613,6 +729,10 @@ export class PostsService {
       seriesId: seriesId ?? null,
     });
 
+    console.log('[VIDEO POST] Post database create completed:', {
+      durationMs: Date.now() - postCreateStartTime,
+    });
+
     const postId = Number(post.id);
 
     if (!Number.isInteger(postId) || postId <= 0) {
@@ -621,13 +741,34 @@ export class PostsService {
       );
     }
 
+    console.log('[VIDEO POST] Post created:', { postId });
+
+    const skillsStartTime = Date.now();
+
     const skills = await this.savePostSkills(postId, skillIds);
 
+    console.log('[VIDEO POST] Save post skills completed:', {
+      postId,
+      durationMs: Date.now() - skillsStartTime,
+    });
+
     try {
+      const cloudinaryStartTime = Date.now();
+
       const mediaUrl = await this.uploadVideoToCloudinary(
         file.buffer,
         postId,
       );
+
+      console.log('[VIDEO POST] Cloudinary upload completed:', {
+        postId,
+        durationMs: Date.now() - cloudinaryStartTime,
+        durationSeconds: (
+          (Date.now() - cloudinaryStartTime) / 1000
+        ).toFixed(2),
+      });
+
+      const mediaSaveStartTime = Date.now();
 
       const media = await this.savePostMedia(
         postId,
@@ -635,9 +776,30 @@ export class PostsService {
         'VIDEO',
       );
 
+      console.log('[VIDEO POST] Save PostMedia completed:', {
+        postId,
+        durationMs: Date.now() - mediaSaveStartTime,
+      });
+
+      const postQueueStartTime = Date.now();
 
       await this.enqueuePostJob(postId, userId);
+
+      console.log('[VIDEO POST] Post queue completed:', {
+        postId,
+        durationMs: Date.now() - postQueueStartTime,
+      });
+
+      const moderationQueueStartTime = Date.now();
+
       await this.enqueueVideoModerationJob(postId, userId);
+
+      console.log('[VIDEO POST] Video moderation queue completed:', {
+        postId,
+        durationMs: Date.now() - moderationQueueStartTime,
+      });
+
+      const socketStartTime = Date.now();
 
       // Notify connected clients about the new video post.
       this.postsGateway.emitPostCreated({
@@ -645,11 +807,32 @@ export class PostsService {
         media,
       });
 
+      console.log('[VIDEO POST] Socket event completed:', {
+        postId,
+        durationMs: Date.now() - socketStartTime,
+      });
+
+      const notificationStartTime = Date.now();
+
       await this.notificationsService.notifyAcceptedConnectionsAboutPost(
         userId,
         postId,
       );
 
+      console.log('[VIDEO POST] Notifications completed:', {
+        postId,
+        durationMs: Date.now() - notificationStartTime,
+      });
+
+      console.log('[VIDEO POST] TOTAL SERVICE TIME:', {
+        postId,
+        durationMs: Date.now() - totalStartTime,
+        durationSeconds: (
+          (Date.now() - totalStartTime) / 1000
+        ).toFixed(2),
+      });
+
+      console.log('========== VIDEO POST COMPLETED ==========\n');
 
       return {
         success: true,
@@ -660,13 +843,20 @@ export class PostsService {
       };
 
     } catch (error) {
-      console.error('Create post with video failed:', error);
+      console.error('Create post with video failed:', {
+        postId,
+        durationMs: Date.now() - totalStartTime,
+        error,
+      });
+
+      console.log('========== VIDEO POST FAILED ==========\n');
 
       throw new InternalServerErrorException(
         'Post was created, but video upload, media saving or job queuing failed',
       );
     }
   }
+
 
   // =====================================
   // UPLOAD IMAGE TO AN EXISTING POST
@@ -885,38 +1075,81 @@ export class PostsService {
     });
   }
 
+
   private async uploadMixedMediaToCloudinary(
     file: UploadedMediaFile,
     postId: number,
     mediaType: 'IMAGE' | 'VIDEO' | 'DOCUMENT',
   ): Promise<string> {
 
-    switch (mediaType) {
-      case 'IMAGE':
-        return this.uploadImageToCloudinary(
-          file.buffer,
-          postId,
-        );
+    const startTime = Date.now();
 
-      case 'VIDEO':
-        return this.uploadVideoToCloudinary(
-          file.buffer,
-          postId,
-        );
+    console.log('[MIXED MEDIA CLOUDINARY] Upload started:', {
+      postId,
+      mediaType,
+      fileSizeMB: Number(
+        (file.size / (1024 * 1024)).toFixed(2),
+      ),
+      mimeType: file.mimetype,
+      originalName: file.originalname,
+      startedAt: new Date().toISOString(),
+    });
 
-      case 'DOCUMENT':
-        return this.uploadDocumentToCloudinary(
-          file.buffer,
-          postId,
-          file.originalname ?? 'document.pdf',
-        );
+    try {
+      let mediaUrl: string;
 
-      default:
-        throw new BadRequestException(
-          'Unsupported media type',
-        );
+      switch (mediaType) {
+        case 'IMAGE':
+          mediaUrl = await this.uploadImageToCloudinary(
+            file.buffer,
+            postId,
+          );
+          break;
+
+        case 'VIDEO':
+          mediaUrl = await this.uploadVideoToCloudinary(
+            file.buffer,
+            postId,
+          );
+          break;
+
+        case 'DOCUMENT':
+          mediaUrl = await this.uploadDocumentToCloudinary(
+            file.buffer,
+            postId,
+            file.originalname ?? 'document.pdf',
+          );
+          break;
+
+        default:
+          throw new BadRequestException(
+            'Unsupported media type',
+          );
+      }
+
+      console.log('[MIXED MEDIA CLOUDINARY] Upload completed:', {
+        postId,
+        mediaType,
+        durationMs: Date.now() - startTime,
+        durationSeconds: (
+          (Date.now() - startTime) / 1000
+        ).toFixed(2),
+      });
+
+      return mediaUrl;
+
+    } catch (error) {
+      console.error('[MIXED MEDIA CLOUDINARY] Upload failed:', {
+        postId,
+        mediaType,
+        durationMs: Date.now() - startTime,
+        error,
+      });
+
+      throw error;
     }
   }
+
 
   // =====================================
   // CREATE POST WITH DOCUMENT
@@ -1015,13 +1248,30 @@ export class PostsService {
   // CREATE POST WITH MULTIPLE MEDIA
   // =====================================
 
+
+  // =====================================
+  // CREATE POST WITH MULTIPLE MEDIA
+  // =====================================
+
   async createPostWithMultipleMedia(
     userId: number,
     caption: string,
     files: UploadedMediaFile[],
     skillIds: number[] = [],
   ) {
+    const totalStartTime = Date.now();
+
+    console.log('\n========== MULTIPLE MEDIA POST START ==========');
+
+    console.log('[MULTIPLE MEDIA POST] Request details:', {
+      userId,
+      totalFiles: Array.isArray(files) ? files.length : 0,
+      startedAt: new Date().toISOString(),
+    });
+
     // 1. Validate files array
+    const validationStartTime = Date.now();
+
     if (!Array.isArray(files) || files.length === 0) {
       throw new BadRequestException(
         'Please select at least one image, video or document',
@@ -1038,7 +1288,31 @@ export class PostsService {
       };
     });
 
+    console.log('[MULTIPLE MEDIA POST] File validation completed:', {
+      durationMs: Date.now() - validationStartTime,
+      totalFiles: validatedFiles.length,
+      totalSizeMB: Number(
+        (
+          validatedFiles.reduce(
+            (total, item) => total + item.file.size,
+            0,
+          ) / (1024 * 1024)
+        ).toFixed(2),
+      ),
+      files: validatedFiles.map((item, index) => ({
+        sequence: index + 1,
+        mediaType: item.mediaType,
+        fileSizeMB: Number(
+          (item.file.size / (1024 * 1024)).toFixed(2),
+        ),
+        mimeType: item.file.mimetype,
+        originalName: item.file.originalname,
+      })),
+    });
+
     // 3. Create post
+    const postCreateStartTime = Date.now();
+
     const post = await this.prisma.client.orm.public.Post.create({
       userId,
       postType: 'MIXED',
@@ -1050,6 +1324,10 @@ export class PostsService {
       publishedAt: Temporal.Now.instant(),
     });
 
+    console.log('[MULTIPLE MEDIA POST] Post database create completed:', {
+      durationMs: Date.now() - postCreateStartTime,
+    });
+
     const postId = Number(post.id);
 
     if (!Number.isInteger(postId) || postId <= 0) {
@@ -1058,11 +1336,20 @@ export class PostsService {
       );
     }
 
+    console.log('[MULTIPLE MEDIA POST] Post created:', { postId });
+
     // 4. Save post skills
+    const skillsStartTime = Date.now();
+
     const skills = await this.savePostSkills(
       postId,
       skillIds,
     );
+
+    console.log('[MULTIPLE MEDIA POST] Save post skills completed:', {
+      postId,
+      durationMs: Date.now() - skillsStartTime,
+    });
 
     try {
       // 5. Upload all media and save their details
@@ -1071,14 +1358,37 @@ export class PostsService {
       for (let index = 0; index < validatedFiles.length; index++) {
         const { file, mediaType } = validatedFiles[index];
 
+        console.log('[MULTIPLE MEDIA POST] Individual file processing started:', {
+          postId,
+          sequence: index + 1,
+          mediaType,
+          fileSizeMB: Number(
+            (file.size / (1024 * 1024)).toFixed(2),
+          ),
+        });
+
         // Upload image / video / document to Cloudinary
+        const uploadStartTime = Date.now();
+
         const mediaUrl = await this.uploadMixedMediaToCloudinary(
           file,
           postId,
           mediaType,
         );
 
+        console.log('[MULTIPLE MEDIA POST] Individual Cloudinary upload completed:', {
+          postId,
+          sequence: index + 1,
+          mediaType,
+          durationMs: Date.now() - uploadStartTime,
+          durationSeconds: (
+            (Date.now() - uploadStartTime) / 1000
+          ).toFixed(2),
+        });
+
         // Save media details with sequence order
+        const mediaSaveStartTime = Date.now();
+
         const media = await this.saveMixedPostMedia(
           postId,
           mediaUrl,
@@ -1087,26 +1397,72 @@ export class PostsService {
           file,
         );
 
+        console.log('[MULTIPLE MEDIA POST] Individual media database save completed:', {
+          postId,
+          sequence: index + 1,
+          mediaType,
+          durationMs: Date.now() - mediaSaveStartTime,
+        });
+
         mediaRecords.push(media);
       }
 
       // 6. Queue background post job
+      const postQueueStartTime = Date.now();
+
       await this.enqueuePostJob(postId, userId);
 
+      console.log('[MULTIPLE MEDIA POST] Post queue completed:', {
+        postId,
+        durationMs: Date.now() - postQueueStartTime,
+      });
+
       // 7. Keep existing moderation enqueue logic unchanged
+      const moderationQueueStartTime = Date.now();
+
       await this.enqueueModerationJob(postId, userId);
 
+      console.log('[MULTIPLE MEDIA POST] Moderation queue completed:', {
+        postId,
+        durationMs: Date.now() - moderationQueueStartTime,
+      });
+
       // 8. Notify connected clients about the new post
+      const socketStartTime = Date.now();
+
       this.postsGateway.emitPostCreated({
         post,
         media: mediaRecords,
       });
 
+      console.log('[MULTIPLE MEDIA POST] Socket event completed:', {
+        postId,
+        durationMs: Date.now() - socketStartTime,
+      });
+
       // 9. Notify accepted connections
+      const notificationStartTime = Date.now();
+
       await this.notificationsService.notifyAcceptedConnectionsAboutPost(
         userId,
         postId,
       );
+
+      console.log('[MULTIPLE MEDIA POST] Notifications completed:', {
+        postId,
+        durationMs: Date.now() - notificationStartTime,
+      });
+
+      console.log('[MULTIPLE MEDIA POST] TOTAL SERVICE TIME:', {
+        postId,
+        totalFiles: validatedFiles.length,
+        durationMs: Date.now() - totalStartTime,
+        durationSeconds: (
+          (Date.now() - totalStartTime) / 1000
+        ).toFixed(2),
+      });
+
+      console.log('========== MULTIPLE MEDIA POST COMPLETED ==========\n');
 
       // 10. Return response
       return {
@@ -1120,15 +1476,20 @@ export class PostsService {
     } catch (error) {
       console.error(
         'Create post with multiple media failed:',
-        error,
+        {
+          postId,
+          durationMs: Date.now() - totalStartTime,
+          error,
+        },
       );
+
+      console.log('========== MULTIPLE MEDIA POST FAILED ==========\n');
 
       throw new InternalServerErrorException(
         'Post was created, but media upload, saving or job queuing failed',
       );
     }
   }
-
 
 
   private async getPersonalizedFeedSkillIds(
@@ -2492,10 +2853,22 @@ export class PostsService {
 
 
 
+
   async getMyPostsByMediaType(
     userId: number,
     mediaType: 'IMAGE' | 'VIDEO' | 'DOCUMENT',
   ) {
+    const totalStartTime = Date.now();
+
+    console.log('\n========== GET MY POSTS BY MEDIA TYPE START ==========');
+    console.log('[GET MY POSTS] Request:', {
+      userId,
+      mediaType,
+      startedAt: new Date().toISOString(),
+    });
+
+    const postsQueryStartTime = Date.now();
+
     const posts = await this.prisma.client.orm.public.Post
       .where((post) => post.userId.eq(userId))
       .where((post) => post.deletedAt.isNull())
@@ -2505,7 +2878,14 @@ export class PostsService {
       ])
       .all();
 
+    console.log('[GET MY POSTS] Posts database query completed:', {
+      durationMs: Date.now() - postsQueryStartTime,
+      totalPosts: posts.length,
+    });
+
     const postIds = posts.map((post) => post.id);
+
+    const mediaQueryStartTime = Date.now();
 
     const media = postIds.length > 0
       ? await this.prisma.client.orm.public.PostMedia
@@ -2518,9 +2898,17 @@ export class PostsService {
         .all()
       : [];
 
+    console.log('[GET MY POSTS] Media database query completed:', {
+      durationMs: Date.now() - mediaQueryStartTime,
+      mediaType,
+      totalMedia: media.length,
+    });
+
     // =====================================
     // 1. FILTER POSTS BY MEDIA TYPE
     // =====================================
+
+    const filterStartTime = Date.now();
 
     const matchingPostIds = new Set(
       media.map((item) => Number(item.postId)),
@@ -2530,9 +2918,16 @@ export class PostsService {
       (post) => matchingPostIds.has(Number(post.id)),
     );
 
+    console.log('[GET MY POSTS] Filter posts completed:', {
+      durationMs: Date.now() - filterStartTime,
+      matchingPosts: matchingPosts.length,
+    });
+
     // =====================================
     // 2. FETCH SERIES DETAILS
     // =====================================
+
+    const seriesQueryStartTime = Date.now();
 
     const seriesIds = [
       ...new Set(
@@ -2548,9 +2943,17 @@ export class PostsService {
         .all()
       : [];
 
+    console.log('[GET MY POSTS] Series database query completed:', {
+      durationMs: Date.now() - seriesQueryStartTime,
+      totalSeriesIds: seriesIds.length,
+      totalSeriesDetails: seriesDetails.length,
+    });
+
     // =====================================
     // 3. GROUP SERIES POSTS
     // =====================================
+
+    const groupingStartTime = Date.now();
 
     const processedSeriesIds = new Set<number>();
 
@@ -2644,15 +3047,33 @@ export class PostsService {
       });
     }
 
+    console.log('[GET MY POSTS] Series grouping completed:', {
+      durationMs: Date.now() - groupingStartTime,
+      totalResults: result.length,
+      processedSeries: processedSeriesIds.size,
+    });
+
     // =====================================
     // 4. RESPONSE
     // =====================================
+
+    console.log('[GET MY POSTS] TOTAL EXECUTION TIME:', {
+      userId,
+      mediaType,
+      durationMs: Date.now() - totalStartTime,
+      durationSeconds: (
+        (Date.now() - totalStartTime) / 1000
+      ).toFixed(2),
+    });
+
+    console.log('========== GET MY POSTS COMPLETED ==========\n');
 
     return {
       success: true,
       data: result,
     };
   }
+
 
   async getMyPostsCounts(userId: number) {
     const posts = await this.prisma.client.orm.public.Post

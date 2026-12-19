@@ -133,6 +133,7 @@ export class DatabaseModerationService
     );
   }
 
+
   // ========================================
   // STEP 1: FETCH PENDING AND REVIEW POSTS
   // ========================================
@@ -140,14 +141,18 @@ export class DatabaseModerationService
   async processPendingPosts() {
     if (this.isProcessing) return;
 
+    const totalStartTime = Date.now();
+
     this.isProcessing = true;
 
     try {
       this.logger.log(
-        'Checking PostgreSQL for pending and retryable REVIEW posts...',
+        '[MODERATION TIMING] Checking PostgreSQL for pending and retryable REVIEW posts...',
       );
 
       // Fetch PENDING posts
+      const pendingFetchStart = Date.now();
+
       const pendingPosts =
         await this.prisma.client.orm.public.Post
           .where((post) => post.moderation_status.eq('PENDING'))
@@ -157,7 +162,13 @@ export class DatabaseModerationService
           .limit(this.batchSize)
           .all();
 
+      this.logger.log(
+        `[MODERATION TIMING] PENDING posts fetched: count=${pendingPosts.length}, duration=${Date.now() - pendingFetchStart}ms`,
+      );
+
       // Fetch REVIEW posts
+      const reviewFetchStart = Date.now();
+
       const reviewPosts =
         await this.prisma.client.orm.public.Post
           .where((post) => post.moderation_status.eq('REVIEW'))
@@ -166,9 +177,15 @@ export class DatabaseModerationService
           .orderBy((post) => post.createdAt.asc())
           .all();
 
+      this.logger.log(
+        `[MODERATION TIMING] REVIEW posts fetched: count=${reviewPosts.length}, duration=${Date.now() - reviewFetchStart}ms`,
+      );
+
       const now = Date.now();
 
       // Filter REVIEW posts eligible for retry
+      const retryFilterStart = Date.now();
+
       const retryableReviewPosts = reviewPosts
         .filter((post) => {
           const retryCount = Number(
@@ -185,6 +202,10 @@ export class DatabaseModerationService
         })
         .slice(0, this.retryBatchSize);
 
+      this.logger.log(
+        `[MODERATION TIMING] REVIEW retry filtering completed: eligible=${retryableReviewPosts.length}, duration=${Date.now() - retryFilterStart}ms`,
+      );
+
       // Combine pending and retryable REVIEW posts
       const selectedPosts = [
         ...pendingPosts,
@@ -195,6 +216,11 @@ export class DatabaseModerationService
         this.logger.log(
           'No pending posts or due REVIEW retries found',
         );
+
+        this.logger.log(
+          `[MODERATION TIMING] Total empty batch check duration=${Date.now() - totalStartTime}ms`,
+        );
+
         return;
       }
 
@@ -202,19 +228,37 @@ export class DatabaseModerationService
         `Found ${pendingPosts.length} pending posts and ${retryableReviewPosts.length} due REVIEW retries`,
       );
 
+      // Log post creation time and moderation waiting time
+      selectedPosts.forEach((post) => {
+        const createdAt = new Date(post.createdAt as any);
+        const pickedAt = new Date();
+
+        this.logger.log(
+          `[MODERATION TIMING] Post picked: postId=${Number(post.id)}, status=${post.moderation_status}, createdAt=${createdAt.toISOString()}, pickedAt=${pickedAt.toISOString()}, waitingTime=${pickedAt.getTime() - createdAt.getTime()}ms`,
+        );
+      });
+
       // Fetch post IDs
       const postIds = selectedPosts.map(
         (post) => Number(post.id),
       );
 
       // Fetch media
+      const mediaFetchStart = Date.now();
+
       const media =
         await this.prisma.client.orm.public.PostMedia
           .where((item) => item.postId.in(postIds))
           .orderBy((item) => item.position.asc())
           .all();
 
+      this.logger.log(
+        `[MODERATION TIMING] PostMedia fetched: count=${media.length}, duration=${Date.now() - mediaFetchStart}ms`,
+      );
+
       // Prepare posts
+      const prepareBatchStart = Date.now();
+
       const batch: ModerationPost[] = selectedPosts.map(
         (post) => {
           const postMedia = media.filter(
@@ -252,12 +296,22 @@ export class DatabaseModerationService
       );
 
       this.logger.log(
+        `[MODERATION TIMING] Batch preparation completed: count=${batch.length}, duration=${Date.now() - prepareBatchStart}ms`,
+      );
+
+      this.logger.log(
         `Prepared batch of ${batch.length} posts`,
       );
 
       // Process each post independently
+      const moderationStartTime = Date.now();
+
       const results = await Promise.all(
         batch.map((post) => this.moderatePost(post)),
+      );
+
+      this.logger.log(
+        `[MODERATION TIMING] All posts moderation completed: count=${results.length}, duration=${Date.now() - moderationStartTime}ms`,
       );
 
       this.logger.log(
@@ -267,6 +321,7 @@ export class DatabaseModerationService
       this.logger.debug(
         JSON.stringify(results, null, 2),
       );
+
     } catch (error) {
       this.logger.error(
         'Database moderation batch failed',
@@ -275,6 +330,10 @@ export class DatabaseModerationService
           : String(error),
       );
     } finally {
+      this.logger.log(
+        `[MODERATION TIMING] processPendingPosts total duration=${Date.now() - totalStartTime}ms`,
+      );
+
       this.isProcessing = false;
     }
   }
@@ -355,10 +414,16 @@ export class DatabaseModerationService
   // STEP 3: SEND POST TO OPENAI
   // ========================================
 
+
   private async moderatePost(
     post: ModerationPost,
   ) {
     let moderationId: number | null = null;
+
+    // MODERATION TIMING LOG
+    const moderationStartTime = Date.now();
+    const moderationStartedAt = new Date().toISOString();
+    let finalModerationStatus: ModerationStatus = 'REVIEW';
 
     try {
       const moderationRecord =
@@ -415,6 +480,8 @@ export class DatabaseModerationService
           categories: {},
           reasons,
         });
+
+        finalModerationStatus = 'REVIEW';
 
         return {
           postId: post.postId,
@@ -493,6 +560,8 @@ export class DatabaseModerationService
           nextModerationRetryAt: null,
         });
 
+      finalModerationStatus = moderationStatus;
+
       this.logger.log(
         `Moderation saved: postId=${post.postId}, moderationId=${moderationId}, status=${moderationStatus}`,
       );
@@ -556,6 +625,8 @@ export class DatabaseModerationService
               nextModerationRetryAt: nextRetryAt,
             });
 
+          finalModerationStatus = 'REVIEW';
+
           if (canRetry) {
             this.logger.warn(
               `Retry ${nextRetryCount}/${this.maxModerationRetries} scheduled for postId=${post.postId} at ${nextRetryAt?.toString()}`,
@@ -588,8 +659,13 @@ export class DatabaseModerationService
             ? error.message
             : String(error),
       };
+    } finally {
+      this.logger.log(
+        `[MODERATION TOTAL] postId=${post.postId} | postType=${post.postType} | status=${finalModerationStatus} | startedAt=${moderationStartedAt} | completedAt=${new Date().toISOString()} | totalTime=${((Date.now() - moderationStartTime) / 1000).toFixed(2)} seconds`,
+      );
     }
   }
+
 
   // ========================================
   // STEP 4: SAVE MODERATION RESULT

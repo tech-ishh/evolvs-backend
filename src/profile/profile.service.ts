@@ -24,10 +24,51 @@ export class ProfileService {
     private readonly cloudinaryClient: typeof cloudinary,
   ) { }
 
+  private async validateAvatarImage(file: {
+    buffer: Buffer;
+    mimetype: string;
+    size: number;
+  }): Promise<void> {
+    const allowedMimeTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'image/avif',
+      'image/heic',
+      'image/heif',
+    ];
+
+    if (!file?.buffer) {
+      throw new BadRequestException('Image file is required');
+    }
+
+    if (!allowedMimeTypes.includes(file.mimetype)) {
+      throw new BadRequestException(
+        'Only JPEG, PNG, WEBP, GIF, AVIF, HEIC and HEIF images are allowed',
+      );
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      throw new BadRequestException('Image size must not exceed 5 MB');
+    }
+
+    // Verify actual file content using Magic Bytes
+    const { fileTypeFromBuffer } = await import('file-type');
+    const detectedFile = await fileTypeFromBuffer(file.buffer);
+
+    if (!detectedFile || !allowedMimeTypes.includes(detectedFile.mime)) {
+      throw new BadRequestException('Invalid image file content');
+    }
+
+    if (detectedFile.mime !== file.mimetype) {
+      throw new BadRequestException('Image MIME type does not match file content');
+    }
+  }
+
   // =====================================
   // CREATE PROFILE
   // =====================================
-
 
 
   async createProfile(
@@ -76,78 +117,63 @@ export class ProfileService {
       }
     }
 
-    // Avatar is required
-    if (!file?.buffer) {
-      throw new BadRequestException('Avatar image is required');
-    }
+    let avatarUrl: string | null = null;
 
-    // Validate image type
-    const allowedMimeTypes = [
-      'image/jpeg',
-      'image/png',
-      'image/webp',
-    ];
+    if (file?.buffer) {
+      // Validate avatar image using common validation function
+      await this.validateAvatarImage(file);
 
-    if (!allowedMimeTypes.includes(file.mimetype)) {
-      throw new BadRequestException(
-        'Only JPG, PNG and WEBP images are allowed',
-      );
-    }
+      // Upload avatar to Cloudinary
+      avatarUrl = await new Promise<string>(
+        (resolve, reject) => {
+          const stream =
+            this.cloudinaryClient.uploader.upload_stream(
+              {
+                folder: 'evolv/avatars',
+                public_id: `user_${userId}_${Date.now()}`,
+                resource_type: 'image',
+              },
+              (error, result) => {
+                if (error) {
+                  reject(error);
+                  return;
+                }
 
-    // Validate image size
-    if (file.size > 5 * 1024 * 1024) {
-      throw new BadRequestException(
-        'Image size must not exceed 5 MB',
-      );
-    }
+                if (!result?.secure_url) {
+                  reject(
+                    new Error(
+                      'Cloudinary returned no secure URL',
+                    ),
+                  );
+                  return;
+                }
 
-    // Upload avatar to Cloudinary
-    const avatarUrl: string = await new Promise<string>(
-      (resolve, reject) => {
-        const stream = this.cloudinaryClient.uploader.upload_stream(
-          {
-            folder: 'evolv/avatars',
-            public_id: `user_${userId}_${Date.now()}`,
-            resource_type: 'image',
-          },
-          (error, result) => {
-            if (error) {
-              reject(error);
-              return;
-            }
+                resolve(result.secure_url);
+              },
+            );
 
-            if (!result?.secure_url) {
-              reject(new Error('Cloudinary returned no secure URL'));
-              return;
-            }
-
-            resolve(result.secure_url);
-          },
+          stream.end(file.buffer);
+        },
+      ).catch((error) => {
+        console.error(
+          'Cloudinary upload failed:',
+          error?.message ?? error,
         );
 
-        stream.end(file.buffer);
-      },
+        console.error(
+          'Cloudinary error details:',
+          JSON.stringify({
+            name: error?.name,
+            message: error?.message,
+            http_code: error?.http_code,
+          }),
+        );
 
-    ).catch((error) => {
-      console.error(
-        'Cloudinary upload failed:',
-        error?.message ?? error,
-      );
-
-      console.error(
-        'Cloudinary error details:',
-        JSON.stringify({
-          name: error?.name,
-          message: error?.message,
-          http_code: error?.http_code,
-        }),
-      );
-
-      throw new InternalServerErrorException(
-        'Failed to upload avatar to Cloudinary',
-      );
-    });
-
+        throw new InternalServerErrorException(
+          'Failed to upload avatar to Cloudinary',
+        );
+      });
+    }
 
     // Save profile with Cloudinary URL
     const profile =
@@ -191,6 +217,7 @@ export class ProfileService {
       identities,
     };
   }
+
 
   // =====================================
   // GET PROFILE + IDENTITIES
@@ -252,25 +279,7 @@ export class ProfileService {
       );
     }
 
-    const allowedMimeTypes = [
-      'image/jpeg',
-      'image/png',
-      'image/webp',
-    ];
-
-    if (!allowedMimeTypes.includes(file.mimetype)) {
-      throw new BadRequestException(
-        'Only JPG, PNG and WEBP images are allowed',
-      );
-    }
-
-    const maxSize = 5 * 1024 * 1024;
-
-    if (file.size > maxSize) {
-      throw new BadRequestException(
-        'Image size must not exceed 5 MB',
-      );
-    }
+    await this.validateAvatarImage(file);
 
     const profile =
       await this.prisma.client.orm.public.UserProfile

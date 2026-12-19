@@ -269,22 +269,34 @@ export class AuthService {
     }
 
     // Find an existing account.
-    let user =
+    const user =
       await this.prisma.client.orm.public.User.first({
         email: normalizedEmail,
       });
 
-    // Automatically create an account if this email is new.
-    // OTP verification is still required before login.
-    if (!user) {
-      user =
-        await this.prisma.client.orm.public.User.create({
-          email: normalizedEmail,
-          name:
-            name?.trim() ||
-            normalizedEmail.split('@')[0],
-          emailVerified: false,
-        });
+    // Signup: Reject if email is already registered.
+    if (mode === 'signup' && user) {
+      throw new ConflictException(
+        'This email is already registered. Please log in instead.',
+      );
+    }
+
+    // Login: Reject if email is not registered.
+    if (mode === 'login' && !user) {
+      throw new NotFoundException(
+        'No account found with this email. Please sign up first.',
+      );
+    }
+
+    // Signup: Create account only if email is new.
+    if (mode === 'signup' && !user) {
+      await this.prisma.client.orm.public.User.create({
+        email: normalizedEmail,
+        name:
+          name?.trim() ||
+          normalizedEmail.split('@')[0],
+        emailVerified: false,
+      });
     }
 
     // Generate a secure six-digit OTP.

@@ -55,28 +55,28 @@ export class ProfileController {
         console.log('Avatar size:', file?.size);
         console.log('Avatar buffer received:', !!file?.buffer);
 
-        if (!file?.buffer) {
-            throw new BadRequestException(
-                'Avatar image is required. Send it using FormData field "file".',
-            );
-        }
+        if (file) {
+            const allowedMimeTypes = [
+                'image/jpeg',
+                'image/png',
+                'image/webp',
+                'image/gif',
+                'image/avif',
+                'image/heic',
+                'image/heif',
+            ];
 
-        const allowedMimeTypes = [
-            'image/jpeg',
-            'image/png',
-            'image/webp',
-        ];
+            if (!allowedMimeTypes.includes(file.mimetype)) {
+                throw new BadRequestException(
+                    'Only JPEG, PNG, WEBP, GIF, AVIF, HEIC and HEIF images are allowed',
+                );
+            }
 
-        if (!allowedMimeTypes.includes(file.mimetype)) {
-            throw new BadRequestException(
-                'Only JPG, PNG and WEBP images are allowed',
-            );
-        }
-
-        if (file.size > 5 * 1024 * 1024) {
-            throw new BadRequestException(
-                'Image size must not exceed 5 MB',
-            );
+            if (file.size > 5 * 1024 * 1024) {
+                throw new BadRequestException(
+                    'Image size must not exceed 5 MB',
+                );
+            }
         }
 
         const userId = req.user.userId;
@@ -117,11 +117,15 @@ export class ProfileController {
             'image/jpeg',
             'image/png',
             'image/webp',
+            'image/gif',
+            'image/avif',
+            'image/heic',
+            'image/heif',
         ];
 
         if (!allowedMimeTypes.includes(file.mimetype)) {
             throw new BadRequestException(
-                'Only JPG, PNG and WEBP images are allowed',
+                'Only JPEG, PNG, WEBP, GIF, AVIF, HEIC and HEIF images are allowed',
             );
         }
 

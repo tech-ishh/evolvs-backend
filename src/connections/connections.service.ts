@@ -20,85 +20,171 @@ export class ConnectionsService {
     ) { }
 
     // 1. Send connection request
+
     async sendRequest(requesterId: number, receiverId: number) {
-        this.validateId(requesterId, 'requester ID');
-        this.validateId(receiverId, 'receiver ID');
+        const totalStartedAt = performance.now();
+        const timings: Record<string, number> = {};
 
-        if (requesterId === receiverId) {
-            throw new BadRequestException(
-                'You cannot send a connection request to yourself',
+        const measure = async <T>(
+            label: string,
+            operation: () => Promise<T>,
+        ): Promise<T> => {
+            const startedAt = performance.now();
+
+            try {
+                return await operation();
+            } finally {
+                timings[label] = Number(
+                    (performance.now() - startedAt).toFixed(2),
+                );
+            }
+        };
+
+        try {
+            // 1. Validate IDs
+            this.validateId(requesterId, 'requester ID');
+            this.validateId(receiverId, 'receiver ID');
+
+            if (requesterId === receiverId) {
+                throw new BadRequestException(
+                    'You cannot send a connection request to yourself',
+                );
+            }
+
+
+            // 2, 3, 4. Run independent database queries in parallel
+            const [receiver, existing, reverse] = await Promise.all([
+                measure(
+                    'receiverQueryMs',
+                    () =>
+                        this.prisma.client.orm.public.User
+                            .where({ id: receiverId })
+                            .first(),
+                ),
+
+                measure(
+                    'existingConnectionQueryMs',
+                    () =>
+                        this.prisma.client.orm.public.Connection
+                            .where({ requesterId, receiverId })
+                            .first(),
+                ),
+
+                measure(
+                    'reverseConnectionQueryMs',
+                    () =>
+                        this.prisma.client.orm.public.Connection
+                            .where({
+                                requesterId: receiverId,
+                                receiverId: requesterId,
+                            })
+                            .first(),
+                ),
+            ]);
+
+            if (!receiver) {
+                throw new NotFoundException('Receiver user not found');
+            }
+
+            if (existing) {
+                throw new ConflictException(
+                    `A connection request already exists with status ${existing.status}.`,
+                );
+            }
+
+            if (reverse?.status === 'ACCEPTED') {
+                throw new ConflictException('You are already connected');
+            }
+
+            if (reverse?.status === 'PENDING') {
+                throw new ConflictException(
+                    'This user has already sent you a connection request',
+                );
+            }
+
+            if (reverse?.status === 'REJECTED') {
+                throw new ConflictException(
+                    'A previous request was rejected by this user',
+                );
+            }
+
+            // 5. Create connection
+            const connection = await measure(
+                'createConnectionMs',
+                () =>
+                    this.prisma.client.orm.public.Connection.create({
+                        requesterId,
+                        receiverId,
+                        status: 'PENDING',
+                        updatedAt: Temporal.Now.instant(),
+                    }),
             );
-        }
 
-        const receiver = await this.prisma.client.orm.public.User
-            .where({ id: receiverId })
-            .first();
+            // 6. Create notification in background and measure time
+            const notificationStartedAt = performance.now();
 
-        if (!receiver) {
-            throw new NotFoundException('Receiver user not found');
-        }
+            void this.notificationsService
+                .createNotification(
+                    receiverId,
+                    'CONNECTION_REQUEST',
+                    'New Connection Request',
+                    'You have received a new connection request.',
+                )
+                .then(() => {
+                    const notificationTime = Number(
+                        (performance.now() - notificationStartedAt).toFixed(2),
+                    );
 
-        const existing = await this.prisma.client.orm.public.Connection
-            .where({ requesterId, receiverId })
-            .first();
+                    console.log('[CONNECTION_NOTIFICATION_SUCCESS]', {
+                        receiverId,
+                        notificationTimeMs: notificationTime,
+                    });
+                })
+                .catch((error) => {
+                    const notificationTime = Number(
+                        (performance.now() - notificationStartedAt).toFixed(2),
+                    );
 
-        if (existing) {
-            throw new ConflictException(
-                `A connection request already exists with status ${existing.status}.`,
-            );
-        }
+                    console.error('[CONNECTION_NOTIFICATION_ERROR]', {
+                        receiverId,
+                        notificationTimeMs: notificationTime,
+                        error: error?.message,
+                    });
+                });
+            // 7. Emit connection socket event
+            const socketStartedAt = performance.now();
 
-        const reverse = await this.prisma.client.orm.public.Connection
-            .where({
-                requesterId: receiverId,
-                receiverId: requesterId,
-            })
-            .first();
-
-        if (reverse?.status === 'ACCEPTED') {
-            throw new ConflictException('You are already connected');
-        }
-
-        if (reverse?.status === 'PENDING') {
-            throw new ConflictException(
-                'This user has already sent you a connection request',
-            );
-        }
-
-        if (reverse?.status === 'REJECTED') {
-            throw new ConflictException(
-                'A previous request was rejected by this user',
-            );
-        }
-
-        const connection =
-            await this.prisma.client.orm.public.Connection.create({
+            this.postsGateway.emitConnectionRequested(receiverId, {
+                connectionId: connection.id,
                 requesterId,
                 receiverId,
-                status: 'PENDING',
-                updatedAt: Temporal.Now.instant(),
+                status: connection.status,
+                createdAt: connection.createdAt,
             });
 
-        await this.notificationsService.createNotification(
-            receiverId,
-            'CONNECTION_REQUEST',
-            'New Connection Request',
-            'You have received a new connection request.',
-        );
+            timings.connectionSocketEmitMs = Number(
+                (performance.now() - socketStartedAt).toFixed(2),
+            );
 
-        this.postsGateway.emitConnectionRequested(receiverId, {
-            connectionId: connection.id,
-            requesterId,
-            receiverId,
-            status: connection.status,
-            createdAt: connection.createdAt,
-        });
+            return {
+                success: true,
+                message: 'Connection request sent successfully',
+                data: connection,
+            };
+        } finally {
+            timings.totalExecutionMs = Number(
+                (performance.now() - totalStartedAt).toFixed(2),
+            );
 
-        return {
-            success: true,
-            message: 'Connection request sent successfully',
-            data: connection,
-        };
+            console.log(
+                '[CONNECTION_REQUEST_TIMING]',
+                JSON.stringify({
+                    requesterId,
+                    receiverId,
+                    timings,
+                }),
+            );
+        }
     }
 
     // 2. Accept a received request
