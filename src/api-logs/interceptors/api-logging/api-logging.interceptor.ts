@@ -7,7 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 
-import { Observable, tap } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { Request, Response } from 'express';
 
@@ -19,7 +19,7 @@ export class ApiLoggingInterceptor implements NestInterceptor {
 
   constructor(
     private readonly apiLogsService: ApiLogsService,
-  ) { }
+  ) {}
 
   intercept(
     context: ExecutionContext,
@@ -37,13 +37,21 @@ export class ApiLoggingInterceptor implements NestInterceptor {
     const endpoint = request.originalUrl;
 
     const userId =
-      (request as Request & { user?: { userId?: number } }).user?.userId ?? null;
+      (request as Request & {
+        user?: { userId?: number };
+      }).user?.userId ?? null;
 
     const currentTime = new Date().toLocaleString('en-IN', {
       timeZone: 'Asia/Kolkata',
     });
 
+    let logSaved = false;
+
     const saveLog = async (statusCode: number) => {
+      if (logSaved) return;
+
+      logSaved = true;
+
       const executionTime = Date.now() - startTime;
 
       const logData = {
@@ -54,6 +62,7 @@ export class ApiLoggingInterceptor implements NestInterceptor {
         executionTime,
       };
 
+      // Existing terminal API logging
       this.logger.log(
         JSON.stringify({
           time: currentTime,
@@ -62,30 +71,37 @@ export class ApiLoggingInterceptor implements NestInterceptor {
       );
 
       try {
+        // Existing database logging method - KEEP
         await this.apiLogsService.createLog(logData);
+
+        this.logger.log(
+          `API LOG SAVED: ${method} ${endpoint} (${executionTime}ms)`,
+        );
+
       } catch (error) {
         this.logger.error(
-          'Failed to save API log to database',
+          `Failed to save API log: ${method} ${endpoint}`,
           error instanceof Error ? error.stack : String(error),
         );
       }
     };
 
-    return next.handle().pipe(
-      tap({
-        next: () => {
-          void saveLog(response.statusCode);
-        },
+    // Existing API response behaviour remains unchanged.
+    const logOnResponseFinish = () => {
+      void saveLog(response.statusCode);
+    };
 
-        error: (error) => {
-          const statusCode =
-            typeof error.getStatus === 'function'
-              ? error.getStatus()
-              : error.status || 500;
+    const logOnResponseClose = () => {
+      if (!logSaved) {
+        void saveLog(
+          response.writableFinished ? response.statusCode : 499,
+        );
+      }
+    };
 
-          void saveLog(statusCode);
-        },
-      }),
-    );
+    response.once('finish', logOnResponseFinish);
+    response.once('close', logOnResponseClose);
+
+    return next.handle();
   }
 }
