@@ -223,18 +223,28 @@ export class ProfileService {
   // GET PROFILE + IDENTITIES
   // =====================================
 
-
   async getProfile(userId: number) {
+    // 1. Get User Profile
     const profile =
       await this.prisma.client.orm.public.UserProfile
         .where({ userId })
         .first();
 
-    // New user has no profile
     if (!profile) {
       return null;
     }
 
+    // 2. Get User Details
+    const user =
+      await this.prisma.client.orm.public.User
+        .where({ id: userId })
+        .first();
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    // 3. Get User Identities
     const userIdentities =
       await this.prisma.client.orm.public.UserIdentity
         .where({ userId })
@@ -254,11 +264,14 @@ export class ProfileService {
       });
     }
 
+    // 4. Final Response
     return {
+      fullName: user.name,
       profile,
       identities,
     };
   }
+
 
 
   // =====================================
@@ -373,6 +386,52 @@ export class ProfileService {
   }
 
   // =====================================
+  // DELETE AVATAR
+  // =====================================
+
+  async clearAvatar(userId: number) {
+    const profile =
+      await this.prisma.client.orm.public.UserProfile
+        .where({ userId })
+        .first();
+
+    if (!profile) {
+      throw new NotFoundException(
+        'User profile not found',
+      );
+    }
+
+    // Check whether avatar already exists
+    if (!profile.avatarUrl) {
+      return {
+        success: true,
+        message: 'Avatar is already removed',
+        avatarUrl: null,
+      };
+    }
+
+    // Clear avatar URL
+    const updatedProfile =
+      await this.prisma.client.orm.public.UserProfile
+        .where({ userId })
+        .update({
+          avatarUrl: null,
+        });
+
+    if (!updatedProfile) {
+      throw new InternalServerErrorException(
+        'Failed to remove avatar',
+      );
+    }
+
+    return {
+      success: true,
+      message: 'Avatar removed successfully',
+      avatarUrl: null,
+    };
+  }
+
+  // =====================================
   // UPDATE PROFILE
   // =====================================
 
@@ -390,6 +449,22 @@ export class ProfileService {
         'User profile not found',
       );
     }
+
+    // =====================================
+    // FULL NAME UPDATE (USER TABLE)
+    // =====================================
+
+    if (dto.name !== undefined) {
+      await this.prisma.client.orm.public.User
+        .where({ id: userId })
+        .update({
+          name: dto.name.trim(),
+        });
+    }
+
+    // =====================================
+    // PROFILE UPDATE (USER PROFILE TABLE)
+    // =====================================
 
     const updateData: any = {};
 
@@ -438,6 +513,10 @@ export class ProfileService {
         updatedProfile = result;
       }
     }
+
+    // =====================================
+    // IDENTITY TYPES UPDATE
+    // =====================================
 
     if (dto.identityTypeIds !== undefined) {
       if (
@@ -491,6 +570,19 @@ export class ProfileService {
       }
     }
 
+    // =====================================
+    // GET UPDATED USER NAME
+    // =====================================
+
+    const updatedUser =
+      await this.prisma.client.orm.public.User
+        .where({ id: userId })
+        .first();
+
+    // =====================================
+    // GET USER IDENTITIES
+    // =====================================
+
     const userIdentities =
       await this.prisma.client.orm.public.UserIdentity
         .where({ userId })
@@ -510,11 +602,17 @@ export class ProfileService {
       });
     }
 
+    // =====================================
+    // FINAL RESPONSE
+    // =====================================
+
     return {
+      fullName: updatedUser?.name ?? null,
       profile: updatedProfile,
       identities,
     };
   }
+
 
   // =====================================
   // DELETE PROFILE
@@ -863,7 +961,12 @@ export class ProfileService {
   }
 
 
-  async searchUsers(currentUserId: number, search: string) {
+
+  async searchUsers(
+    currentUserId: number,
+    search: string,
+    type: string,
+  ) {
     const term = String(search ?? '').trim().toLowerCase();
 
     if (!term) {
@@ -878,99 +981,178 @@ export class ProfileService {
       throw new BadRequestException('Search query is required');
     }
 
-    const [users, profiles] = await Promise.all([
-      this.prisma.client.orm.public.User.all(),
-      this.prisma.client.orm.public.UserProfile.all(),
-    ]);
+    // Fetch all search data
+    const [users, profiles, posts, series, skills] =
+      await Promise.all([
+        this.prisma.client.orm.public.User.all(),
+        this.prisma.client.orm.public.UserProfile.all(),
+        this.prisma.client.orm.public.Post.all(),
+        this.prisma.client.orm.public.Series.all(),
+        this.prisma.client.orm.public.Skill.all(),
+      ]);
+
+    // =====================================
+    // 1. SEARCH USERS
+    // =====================================
 
     const profileByUserId = new Map(
       profiles.map((profile) => [
         Number(profile.userId),
-        {
-          username: String(profile.username ?? ''),
-          avatarUrl: profile.avatarUrl
-            ? String(profile.avatarUrl)
-            : null,
-        },
-      ] as const),
+        profile,
+      ]),
     );
 
-    type SearchResult = {
-      userId: number;
-      fullName: string;
-      username: string;
-      avatarUrl: string | null;
-      _rank: number;
-    };
-
-    const results: SearchResult[] = [];
+    const userResults = [];
 
     for (const user of users) {
       const userId = Number(user.id);
 
-      // Never return the logged-in user.
+      // Exclude logged-in user (existing behavior)
       if (userId === Number(currentUserId)) {
         continue;
       }
 
       const profile = profileByUserId.get(userId);
 
-      // Search only users who have a profile.
       if (!profile) {
         continue;
       }
 
       const fullName = String(user.name ?? '');
+      const username = String(profile.username ?? '');
       const email = String(user.email ?? '');
-      const username = profile.username;
 
       const nameLower = fullName.toLowerCase();
-      const emailLower = email.toLowerCase();
       const usernameLower = username.toLowerCase();
 
-      // Match the entered text against name, username, or email.
-      const nameMatch = nameLower.includes(term);
-      const usernameMatch = usernameLower.includes(normalizedTerm);
-      const emailMatch = emailLower.includes(term);
-
-      if (!nameMatch && !usernameMatch && !emailMatch) {
+      if (
+        !nameLower.includes(term) &&
+        !usernameLower.includes(normalizedTerm) &&
+        !email.toLowerCase().includes(term)
+      ) {
         continue;
       }
 
-      const exactMatch =
-        nameLower === term ||
-        usernameLower === normalizedTerm ||
-        emailLower === term;
-
-      const startsWithMatch =
-        nameLower.startsWith(term) ||
-        usernameLower.startsWith(normalizedTerm) ||
-        emailLower.startsWith(term);
-
-      results.push({
+      userResults.push({
         userId,
         fullName,
         username,
-        avatarUrl: profile.avatarUrl,
-        _rank: exactMatch ? 0 : startsWithMatch ? 1 : 2,
+        avatarUrl: profile.avatarUrl ?? null,
       });
     }
 
-    results.sort((a, b) => {
-      if (a._rank !== b._rank) {
-        return a._rank - b._rank;
-      }
+    // =====================================
+    // 2. SEARCH POSTS
+    // =====================================
 
-      return a.fullName.localeCompare(b.fullName);
-    });
+    const postResults = posts
+      .filter((post) => {
+        const caption = String(post.caption ?? '').toLowerCase();
 
-    const data = results.map(({ _rank, ...user }) => user);
+        return (
+          caption.includes(term) &&
+          post.status === 'PUBLISHED' &&
+          post.visibility === 'PUBLIC' &&
+          post.moderation_status === 'APPROVED' &&
+          post.deletedAt === null
+        );
+      })
+      .map((post) => ({
+        postId: post.id,
+        userId: post.userId,
+        caption: post.caption,
+        postType: post.postType,
+        postKind: post.postKind,
+        createdAt: post.createdAt,
+        seriesId: post.seriesId,
+      }));
+
+    // =====================================
+    // 3. SEARCH SERIES
+    // =====================================
+
+    const seriesResults = series
+      .filter((item) => {
+        const name = String(item.name ?? '').toLowerCase();
+        const description = String(
+          item.description ?? '',
+        ).toLowerCase();
+
+        return (
+          item.deletedAt === null &&
+          (
+            name.includes(term) ||
+            description.includes(term)
+          )
+        );
+      })
+      .map((item) => ({
+        seriesId: item.id,
+        userId: item.userId,
+        name: item.name,
+        description: item.description,
+        coverImage: item.coverImage,
+        createdAt: item.createdAt,
+      }));
+
+    // =====================================
+    // 4. SEARCH SKILLS
+    // =====================================
+
+    const skillResults = skills
+      .filter((skill) => {
+        const name = String(skill.name ?? '').toLowerCase();
+
+        return (
+          skill.isActive === true &&
+          name.includes(term)
+        );
+      })
+      .map((skill) => ({
+        skillId: skill.id,
+        name: skill.name,
+        slug: skill.slug,
+        description: skill.description,
+        categoryId: skill.categoryId,
+      }));
+
+    // =====================================
+    // FINAL RESPONSE
+    // =====================================
 
     return {
       success: true,
-      count: data.length,
-      data,
+      message: 'Global search completed successfully',
+
+      data: {
+        users: {
+          count: userResults.length,
+          results: userResults,
+        },
+
+        posts: {
+          count: postResults.length,
+          results: postResults,
+        },
+
+        series: {
+          count: seriesResults.length,
+          results: seriesResults,
+        },
+
+        skills: {
+          count: skillResults.length,
+          results: skillResults,
+        },
+      },
+
+      totalResults:
+        userResults.length +
+        postResults.length +
+        seriesResults.length +
+        skillResults.length,
     };
   }
+
 
 }

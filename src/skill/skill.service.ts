@@ -839,4 +839,27 @@ export class SkillService {
         };
     }
 
+    // =====================================
+    // GET ALL ACTIVE SKILLS
+    // =====================================
+
+    async getAllSkills() {
+        const skills =
+            await this.prisma.client.orm.public.Skill
+                .where({
+                    isActive: true,
+                })
+                .all();
+
+        return {
+            success: true,
+            totalSkills: skills.length,
+            data: skills.map((skill) => ({
+                id: Number(skill.id),
+                name: skill.name,
+                categoryId: Number(skill.categoryId),
+            })),
+        };
+    }
+
 }

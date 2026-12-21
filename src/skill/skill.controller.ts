@@ -3,6 +3,7 @@ import {
     Controller,
     Delete,
     Get,
+    Header,
     Param,
     ParseIntPipe,
     Patch,
@@ -241,4 +242,13 @@ export class SkillController {
         return this.skillService.getTotalSkillsCount();
     }
 
+    // =====================================
+    // GET ALL SKILLS
+    // =====================================
+
+    @Get('all')
+    @Header('Cache-Control', 'public, max-age=86400')
+    async getAllSkills() {
+        return this.skillService.getAllSkills();
+    }
 }

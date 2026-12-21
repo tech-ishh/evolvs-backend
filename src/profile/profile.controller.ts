@@ -284,19 +284,31 @@ export class ProfileController {
         return this.profileService.getPublicProfile(username);
     }
 
-    // =====================================
-    // SEARCH USERS
-    // =====================================
 
     @UseGuards(JwtAuthGuard)
     @Get('search')
     async searchUsers(
         @Req() req: any,
         @Query('search') search: string,
+        @Query('type') type: string,
     ) {
         return this.profileService.searchUsers(
             Number(req.user.userId),
             search,
+            type,
         );
     }
+
+    // =====================================
+    // DELETE AVATAR
+    // =====================================
+
+    @UseGuards(JwtAuthGuard)
+    @Delete('avatar')
+    async removeAvatar(@Req() req: any) {
+        return this.profileService.clearAvatar(
+            Number(req.user.userId),
+        );
+    }
+
 }

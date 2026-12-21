@@ -4176,40 +4176,23 @@ export class PostsService {
 
 
 
+
   async getRecentlyLearnedPosts(userId: number) {
     if (!Number.isInteger(userId) || userId <= 0) {
       throw new BadRequestException('Invalid user ID');
     }
 
-    // 1. Get logged-in user's LEARNING skills
-    const userSkills =
-      await this.prisma.client.orm.public.UserSkill
-        .where({
-          userId,
-          relationshipType: 'LEARNING',
-        })
-        .all();
+    // =====================================
+    // 1. GET ALL USER LEARNING RECORDS
+    // =====================================
 
-    if (userSkills.length === 0) {
-      return {
-        success: true,
-        totalPosts: 0,
-        data: [],
-      };
-    }
-
-    const skillIds = [
-      ...new Set(userSkills.map((item: any) => Number(item.skillId))),
-    ];
-
-    // 2. Get user's learned posts
-    const learningRecords =
+    const allLearningRecords =
       await this.prisma.client.orm.public.PostLearning
         .where({ userId })
         .orderBy((item: any) => item.createdAt.desc())
         .all();
 
-    if (learningRecords.length === 0) {
+    if (allLearningRecords.length === 0) {
       return {
         success: true,
         totalPosts: 0,
@@ -4217,37 +4200,46 @@ export class PostsService {
       };
     }
 
-    const learnedPostIds = [
-      ...new Set(
-        learningRecords.map((item: any) => Number(item.postId)),
-      ),
-    ];
+    // =====================================
+    // 2. CONVERT DATE TO TIMESTAMP
+    // =====================================
 
-    // 3. Find posts linked with user's LEARNING skills
-    const postSkills =
-      await this.prisma.client.orm.public.PostSkill
-        .where((item: any) =>
-          item.postId.in(learnedPostIds),
-        )
-        .all();
+    const getTimestamp = (date: any): number => {
+      if (date instanceof Date) {
+        return date.getTime();
+      }
 
-    const matchingPostSkills = postSkills.filter(
-      (item: any) => skillIds.includes(Number(item.skillId)),
-    );
+      if (
+        date &&
+        typeof date.epochMilliseconds === 'number'
+      ) {
+        return date.epochMilliseconds;
+      }
 
-    const matchingPostIds = new Set(
-      matchingPostSkills.map(
-        (item: any) => Number(item.postId),
-      ),
-    );
+      return new Date(String(date)).getTime();
+    };
 
-    // 4. Keep only matching learning records
-    const filteredLearningRecords = learningRecords.filter(
-      (item: any) =>
-        matchingPostIds.has(Number(item.postId)),
-    );
+    // =====================================
+    // 3. FILTER LAST 24 HOURS
+    // =====================================
 
-    if (filteredLearningRecords.length === 0) {
+    const now = Date.now();
+    const twentyFourHoursAgo =
+      now - 24 * 60 * 60 * 1000;
+
+    const recentLearningRecords =
+      allLearningRecords.filter((record: any) => {
+        const learnedTimestamp =
+          getTimestamp(record.createdAt);
+
+        return (
+          Number.isFinite(learnedTimestamp) &&
+          learnedTimestamp >= twentyFourHoursAgo &&
+          learnedTimestamp <= now
+        );
+      });
+
+    if (recentLearningRecords.length === 0) {
       return {
         success: true,
         totalPosts: 0,
@@ -4255,81 +4247,149 @@ export class PostsService {
       };
     }
 
-    const postIds = [
+    // =====================================
+    // 4. GET RECENTLY LEARNED POST IDS
+    // =====================================
+
+    const recentPostIds = [
       ...new Set(
-        filteredLearningRecords.map(
+        recentLearningRecords.map(
           (item: any) => Number(item.postId),
         ),
       ),
     ];
 
-    // 5. Fetch post details
+    // =====================================
+    // 5. FETCH POST DETAILS
+    // =====================================
+
     const posts =
       await this.prisma.client.orm.public.Post
-        .where((post: any) => post.id.in(postIds))
+        .where((post: any) =>
+          post.id.in(recentPostIds),
+        )
+        .where((post: any) =>
+          post.deletedAt.isNull(),
+        )
         .all();
 
-    // 6. Fetch skill details
-    const skills =
-      await this.prisma.client.orm.public.Skill
-        .where((skill: any) => skill.id.in(skillIds))
+    if (posts.length === 0) {
+      return {
+        success: true,
+        totalPosts: 0,
+        data: [],
+      };
+    }
+
+    const postIds = posts.map(
+      (post: any) => Number(post.id),
+    );
+
+    // =====================================
+    // 6. FETCH POST SKILLS
+    // No user selected skill restriction
+    // =====================================
+
+    const postSkills =
+      await this.prisma.client.orm.public.PostSkill
+        .where((item: any) =>
+          item.postId.in(postIds),
+        )
         .all();
 
-    // 7. Fetch post media
+    const skillIds = [
+      ...new Set(
+        postSkills.map(
+          (item: any) => Number(item.skillId),
+        ),
+      ),
+    ];
+
+    const skills = skillIds.length > 0
+      ? await this.prisma.client.orm.public.Skill
+        .where((skill: any) =>
+          skill.id.in(skillIds),
+        )
+        .all()
+      : [];
+
+    // =====================================
+    // 7. FETCH POST MEDIA
+    // =====================================
+
     const media =
       await this.prisma.client.orm.public.PostMedia
-        .where((item: any) => item.postId.in(postIds))
+        .where((item: any) =>
+          item.postId.in(postIds),
+        )
         .orderBy([
           (item) => item.position.asc(),
           (item) => item.sequence.asc(),
         ])
         .all();
 
-
     // =====================================
-    // 8. FETCH SERIES MEMBERS
+    // 8. FETCH SERIES IDS
     // =====================================
 
     const seriesIds = [
       ...new Set(
         posts
           .map((post: any) => Number(post.seriesId))
-          .filter((id: number) =>
-            Number.isInteger(id) && id > 0,
+          .filter(
+            (id: number) =>
+              Number.isInteger(id) && id > 0,
           ),
       ),
     ];
 
+    // =====================================
+    // 9. FETCH SERIES MEMBERS
+    // =====================================
+
     const seriesMembers = seriesIds.length > 0
       ? await this.prisma.client.orm.public.Post
-        .where((post: any) => post.seriesId.in(seriesIds))
-        .where((post: any) => post.deletedAt.isNull())
+        .where((post: any) =>
+          post.seriesId.in(seriesIds),
+        )
+        .where((post: any) =>
+          post.deletedAt.isNull(),
+        )
         .all()
       : [];
 
     // =====================================
-    // 9. FETCH SERIES DETAILS
+    // 10. FETCH SERIES DETAILS
     // =====================================
 
     const seriesDetails = seriesIds.length > 0
       ? await this.prisma.client.orm.public.Series
-        .where((series: any) => series.id.in(seriesIds))
+        .where((series: any) =>
+          series.id.in(seriesIds),
+        )
+        .where((series: any) =>
+          series.deletedAt.isNull(),
+        )
         .all()
       : [];
 
     // =====================================
-    // 10. FETCH SERIES POST MEDIA
+    // 11. FETCH SERIES POST MEDIA
     // =====================================
 
     const seriesMemberIds = [
       ...new Set(
-        seriesMembers.map((post: any) => Number(post.id)),
+        seriesMembers.map(
+          (post: any) => Number(post.id),
+        ),
       ),
     ];
 
     const seriesMedia = seriesMemberIds.length > 0
       ? await this.prisma.client.orm.public.PostMedia
-        .where((item: any) => item.postId.in(seriesMemberIds))
+        .where((item: any) =>
+          item.postId.in(seriesMemberIds),
+        )
         .orderBy([
           (item) => item.position.asc(),
           (item) => item.sequence.asc(),
@@ -4338,12 +4398,14 @@ export class PostsService {
       : [];
 
     // =====================================
-    // 11. FETCH SERIES POST SKILLS
+    // 12. FETCH SERIES POST SKILLS
     // =====================================
 
     const seriesPostSkills = seriesMemberIds.length > 0
       ? await this.prisma.client.orm.public.PostSkill
-        .where((item: any) => item.postId.in(seriesMemberIds))
+        .where((item: any) =>
+          item.postId.in(seriesMemberIds),
+        )
         .all()
       : [];
 
@@ -4357,45 +4419,34 @@ export class PostsService {
 
     const seriesSkills = seriesSkillIds.length > 0
       ? await this.prisma.client.orm.public.Skill
-        .where((skill: any) => skill.id.in(seriesSkillIds))
+        .where((skill: any) =>
+          skill.id.in(seriesSkillIds),
+        )
         .all()
       : [];
 
     // =====================================
-    // 12. MAP LEARNING RECORDS
+    // 13. MAP ALL LEARNING RECORDS
     // =====================================
+
+    // Keep all learning records here so that
+    // series member isLearned remains accurate.
 
     const learningRecordMap = new Map<number, any>();
 
-    for (const record of filteredLearningRecords) {
+    for (const record of allLearningRecords) {
       learningRecordMap.set(
         Number(record.postId),
         record,
       );
     }
 
+    // =====================================
+    // 14. CALCULATE RELATIVE TIME
+    // =====================================
 
-    // 8. Calculate relative time
     const getTimeAgo = (date: any): string => {
-      let timestamp: number;
-
-      // Handle JavaScript Date
-      if (date instanceof Date) {
-        timestamp = date.getTime();
-      }
-
-      // Handle Temporal.Instant
-      else if (
-        date &&
-        typeof date.epochMilliseconds === 'number'
-      ) {
-        timestamp = date.epochMilliseconds;
-      }
-
-      // Handle ISO string or timestamp
-      else {
-        timestamp = new Date(String(date)).getTime();
-      }
+      const timestamp = getTimestamp(date);
 
       if (!Number.isFinite(timestamp)) {
         return 'Unknown';
@@ -4409,26 +4460,22 @@ export class PostsService {
       if (seconds < 60) return 'Just now';
 
       const minutes = Math.floor(seconds / 60);
-      if (minutes < 60) return `${minutes}m ago`;
+
+      if (minutes < 60) {
+        return `${minutes}m ago`;
+      }
 
       const hours = Math.floor(minutes / 60);
-      if (hours < 24) return `${hours}h ago`;
 
-      const days = Math.floor(hours / 24);
-      if (days < 7) return `${days}d ago`;
+      if (hours < 24) {
+        return `${hours}h ago`;
+      }
 
-      const weeks = Math.floor(days / 7);
-      if (days < 30) return `${weeks}w ago`;
-
-      const months = Math.floor(days / 30);
-      if (days < 365) return `${months}mo ago`;
-
-      const years = Math.floor(days / 365);
-      return `${years}y ago`;
+      return '24h ago';
     };
 
     // =====================================
-    // 14. BUILD POST RESPONSE
+    // 15. BUILD SERIES POST RESPONSE
     // =====================================
 
     const buildRecentlyLearnedPost = (
@@ -4443,7 +4490,9 @@ export class PostsService {
           (item: any) =>
             Number(item.postId) === currentPostId,
         )
-        .map((item: any) => Number(item.skillId));
+        .map(
+          (item: any) => Number(item.skillId),
+        );
 
       const skillNames = seriesSkills
         .filter((skill: any) =>
@@ -4480,17 +4529,18 @@ export class PostsService {
     };
 
     // =====================================
-    // 15. PREPARE RECENTLY LEARNED POSTS
+    // 16. PREPARE RECENTLY LEARNED POSTS
     // =====================================
 
     const data: any[] = [];
     const addedSeriesIds = new Set<number>();
 
-    for (const record of filteredLearningRecords) {
+    for (const record of recentLearningRecords) {
       const postId = Number(record.postId);
 
       const post = posts.find(
-        (item: any) => Number(item.id) === postId,
+        (item: any) =>
+          Number(item.id) === postId,
       );
 
       if (!post) {
@@ -4499,14 +4549,22 @@ export class PostsService {
 
       const seriesId = Number(post.seriesId);
 
+      // =====================================
       // NORMAL POST
-      if (!Number.isInteger(seriesId) || seriesId <= 0) {
-        const postSkillIds = matchingPostSkills
+      // =====================================
+
+      if (
+        !Number.isInteger(seriesId) ||
+        seriesId <= 0
+      ) {
+        const postSkillIds = postSkills
           .filter(
             (item: any) =>
               Number(item.postId) === postId,
           )
-          .map((item: any) => Number(item.skillId));
+          .map(
+            (item: any) => Number(item.skillId),
+          );
 
         const skillNames = skills
           .filter((skill: any) =>
@@ -4518,6 +4576,7 @@ export class PostsService {
           postId,
           caption: post.caption ?? null,
           postType: post.postType ?? null,
+
           skills: skillNames,
 
           media: media
@@ -4539,7 +4598,10 @@ export class PostsService {
         continue;
       }
 
-      // A SERIES SHOULD APPEAR ONLY ONCE
+      // =====================================
+      // SERIES SHOULD APPEAR ONLY ONCE
+      // =====================================
+
       if (addedSeriesIds.has(seriesId)) {
         continue;
       }
@@ -4551,16 +4613,17 @@ export class PostsService {
           Number(item.id) === seriesId,
       );
 
-      const members = seriesMembers
-        .filter(
-          (item: any) =>
-            Number(item.seriesId) === seriesId,
-        );
+      const members = seriesMembers.filter(
+        (item: any) =>
+          Number(item.seriesId) === seriesId,
+      );
 
       const seriesPosts = members.map(
         (member: any) => {
           const memberRecord =
-            learningRecordMap.get(Number(member.id));
+            learningRecordMap.get(
+              Number(member.id),
+            );
 
           return buildRecentlyLearnedPost(
             member,
@@ -4570,11 +4633,12 @@ export class PostsService {
         },
       );
 
-      const representative = buildRecentlyLearnedPost(
-        post,
-        record,
-        true,
-      );
+      const representative =
+        buildRecentlyLearnedPost(
+          post,
+          record,
+          true,
+        );
 
       data.push({
         ...representative,
@@ -4595,7 +4659,7 @@ export class PostsService {
     }
 
     // =====================================
-    // 16. RESPONSE
+    // 17. FINAL RESPONSE
     // =====================================
 
     return {
@@ -4603,8 +4667,8 @@ export class PostsService {
       totalPosts: data.length,
       data,
     };
-
   }
+
 
   // =====================================
   // GET TRENDING POSTS
