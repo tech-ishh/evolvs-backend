@@ -43,6 +43,9 @@ export class PostsService {
     @InjectQueue('posts')
     private readonly postsQueue: Queue,
 
+    @InjectQueue('reactions')
+    private readonly reactionsQueue: Queue,
+
     private readonly postsGateway: PostsGateway,
 
     private readonly notificationsService: NotificationsService,
@@ -3326,6 +3329,7 @@ export class PostsService {
     userId: number,
     reactionType: 'APPRECIATE' | 'HELPFUL',
   ) {
+    // Validate post exists
     const post = await this.prisma.client.orm.public.Post
       .where({
         id: postId,
@@ -3337,55 +3341,31 @@ export class PostsService {
       throw new NotFoundException('Post not found');
     }
 
-    // Check only the same reaction type
-    const existingReaction =
-      await this.prisma.client.orm.public.PostReaction
-        .where({
-          postId,
-          userId,
-          reactionType,
-        })
-        .first();
+    // Add reaction job to background queue
+    const job = await this.reactionsQueue.add(
+      'reaction-action',
+      {
+        action: 'ADD_REACTION',
+        postId,
+        userId,
+        reactionType,
+      },
+      {
+        attempts: 3,
+        backoff: {
+          type: 'exponential',
+          delay: 1000,
+        },
+        removeOnComplete: 100,
+        removeOnFail: 500,
+      },
+    );
 
-    let reaction;
-
-    // Add only if this reaction does not already exist
-    if (!existingReaction) {
-      reaction =
-        await this.prisma.client.orm.public.PostReaction.create({
-          postId,
-          userId,
-          reactionType,
-        });
-    } else {
-      reaction = existingReaction;
-    }
-
-    // Get updated reaction counts
-    const reactions =
-      await this.prisma.client.orm.public.PostReaction
-        .where({ postId })
-        .all();
-
-    const reactionCounts = {
-      APPRECIATE: reactions.filter(
-        (item) => item.reactionType === 'APPRECIATE',
-      ).length,
-
-      HELPFUL: reactions.filter(
-        (item) => item.reactionType === 'HELPFUL',
-      ).length,
+    return {
+      success: true,
+      message: 'Reaction added to processing queue',
+      jobId: job.id,
     };
-
-    this.postsGateway.emitPostUpdate({
-      type: 'REACTION_UPDATED',
-      postId,
-      userId,
-      reactionType,
-      reactionCounts,
-    });
-
-    return reaction;
   }
 
 
@@ -3407,40 +3387,29 @@ export class PostsService {
       throw new NotFoundException('Reaction not found');
     }
 
-    await this.prisma.client.orm.public.PostReaction
-      .where({
+    const job = await this.reactionsQueue.add(
+      'reaction-action',
+      {
+        action: 'REMOVE_REACTION',
         postId,
         userId,
         reactionType,
-      })
-      .delete();
-
-    const reactions = await this.prisma.client.orm.public.PostReaction
-      .where({
-        postId,
-      })
-      .all();
-
-    const reactionCounts = {
-      APPRECIATE: reactions.filter(
-        (item) => item.reactionType === 'APPRECIATE',
-      ).length,
-      HELPFUL: reactions.filter(
-        (item) => item.reactionType === 'HELPFUL',
-      ).length,
-    };
-
-    this.postsGateway.emitPostUpdate({
-      type: 'REACTION_DELETED',
-      postId,
-      userId,
-      reactionType,
-      reactionCounts,
-    });
+      },
+      {
+        attempts: 3,
+        backoff: {
+          type: 'exponential',
+          delay: 1000,
+        },
+        removeOnComplete: 100,
+        removeOnFail: 500,
+      },
+    );
 
     return {
       success: true,
-      message: 'Reaction removed successfully',
+      message: 'Reaction removal added to processing queue',
+      jobId: job.id,
     };
   }
 
@@ -3531,6 +3500,7 @@ export class PostsService {
     postId: number,
     userId: number,
   ) {
+    // 1. Check post exists
     const post = await this.prisma.client.orm.public.Post
       .where({
         id: postId,
@@ -3542,6 +3512,7 @@ export class PostsService {
       throw new NotFoundException('Post not found');
     }
 
+    // 2. Check already learned
     const existingLearning =
       await this.prisma.client.orm.public.PostLearning
         .where({
@@ -3558,37 +3529,38 @@ export class PostsService {
       };
     }
 
-    const learning =
-      await this.prisma.client.orm.public.PostLearning.create({
+    // 3. Add job to BullMQ queue
+    const job = await this.reactionsQueue.add(
+      'reaction-action',
+      {
+        action: 'MARK_LEARNED',
         postId,
         userId,
-      });
+      },
+      {
+        attempts: 3,
+        backoff: {
+          type: 'exponential',
+          delay: 1000,
+        },
+        removeOnComplete: 100,
+        removeOnFail: 500,
+      },
+    );
 
-    const learningRecords =
-      await this.prisma.client.orm.public.PostLearning
-        .where({
-          postId,
-        })
-        .all();
-
-    this.postsGateway.emitPostUpdate({
-      type: 'LEARNING_UPDATED',
-      postId,
-      userId,
-      isLearned: true,
-      learningCount: learningRecords.length,
-    });
-
+    // 4. Return queue response
     return {
       success: true,
-      message: 'Post marked as learned successfully',
-      data: learning,
+      message: 'Post learning added to processing queue',
+      jobId: job.id,
     };
   }
+
   async unmarkPostLearned(
     postId: number,
     userId: number,
   ) {
+    // 1. Check existing learning record
     const existingLearning =
       await this.prisma.client.orm.public.PostLearning
         .where({
@@ -3603,31 +3575,30 @@ export class PostsService {
       );
     }
 
-    await this.prisma.client.orm.public.PostLearning
-      .where({
+    // 2. Add job to BullMQ queue
+    const job = await this.reactionsQueue.add(
+      'reaction-action',
+      {
+        action: 'UNMARK_LEARNED',
         postId,
         userId,
-      })
-      .delete();
+      },
+      {
+        attempts: 3,
+        backoff: {
+          type: 'exponential',
+          delay: 1000,
+        },
+        removeOnComplete: 100,
+        removeOnFail: 500,
+      },
+    );
 
-    const learningRecords =
-      await this.prisma.client.orm.public.PostLearning
-        .where({
-          postId,
-        })
-        .all();
-
-    this.postsGateway.emitPostUpdate({
-      type: 'LEARNING_UPDATED',
-      postId,
-      userId,
-      isLearned: false,
-      learningCount: learningRecords.length,
-    });
-
+    // 3. Return queue response
     return {
       success: true,
-      message: 'Post learning removed successfully',
+      message: 'Post learning removal added to processing queue',
+      jobId: job.id,
     };
   }
 

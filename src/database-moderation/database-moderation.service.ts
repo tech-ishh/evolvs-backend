@@ -11,6 +11,29 @@ import { Temporal } from '@js-temporal/polyfill';
 
 import { PrismaService } from '../prisma/prisma.service';
 
+function convertToDate(value: any): Date {
+  if (value instanceof Date) {
+    return value;
+  }
+
+  if (
+    value !== null &&
+    typeof value === 'object' &&
+    'epochMilliseconds' in value
+  ) {
+    return new Date(Number(value.epochMilliseconds));
+  }
+
+  if (
+    typeof value === 'string' ||
+    typeof value === 'number'
+  ) {
+    return new Date(value);
+  }
+
+  throw new Error('Invalid date value received from database');
+}
+
 // ========================================
 // TYPES
 // ========================================
@@ -197,7 +220,7 @@ export class DatabaseModerationService
           return (
             retryCount < this.maxModerationRetries &&
             retryAt != null &&
-            new Date(retryAt).getTime() <= now
+            convertToDate(retryAt).getTime() <= now
           );
         })
         .slice(0, this.retryBatchSize);
@@ -230,7 +253,7 @@ export class DatabaseModerationService
 
       // Log post creation time and moderation waiting time
       selectedPosts.forEach((post) => {
-        const createdAt = new Date(post.createdAt as any);
+        const createdAt = convertToDate(post.createdAt);
         const pickedAt = new Date();
 
         this.logger.log(

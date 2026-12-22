@@ -13,6 +13,7 @@ import { AuthModule } from '../auth/auth.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { ModerationModule } from '../moderation/moderation.module';
 import { DatabaseModerationModule } from '../database-moderation/database-moderation.module';
+import { ReactionProcessor } from './reaction.processor';
 
 
 @Module({
@@ -25,12 +26,16 @@ import { DatabaseModerationModule } from '../database-moderation/database-modera
     DatabaseModerationModule,
     BullModule.registerQueue({
       name: 'posts',
-    }),
+    },
+      {
+        name: 'reactions',
+      }),
   ],
   controllers: [PostsController],
   providers: [
     PostsService,
     PostsProcessor,
+    ReactionProcessor,
     PostsGateway,
   ],
   exports: [
