@@ -108,7 +108,7 @@ import { SeriesModule } from './series/series.module';
     DatabaseModerationModule,
 
     DiscoverModule,
-
+    
     ApiLogsModule,
 
     SeriesModule,

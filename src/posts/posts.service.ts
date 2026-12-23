@@ -2854,9 +2854,6 @@ export class PostsService {
     };
   }
 
-
-
-
   async getMyPostsByMediaType(
     userId: number,
     mediaType: 'IMAGE' | 'VIDEO' | 'DOCUMENT',
@@ -4639,6 +4636,218 @@ export class PostsService {
       data,
     };
   }
+
+
+  async getRecentlyLearnedPostById(
+    postId: number,
+    userId: number,
+  ) {
+    if (
+      !Number.isInteger(postId) ||
+      postId <= 0 ||
+      !Number.isInteger(userId) ||
+      userId <= 0
+    ) {
+      throw new BadRequestException('Invalid post ID or user ID');
+    }
+
+    // 1. Verify that the logged-in user learned this post
+    const learningRecord =
+      await this.prisma.client.orm.public.PostLearning
+        .where({ postId, userId })
+        .first();
+
+    if (!learningRecord) {
+      throw new NotFoundException(
+        'Learned post not found for this user',
+      );
+    }
+
+    // 2. Fetch the requested post
+    const post =
+      await this.prisma.client.orm.public.Post
+        .where({ id: postId })
+        .where((item: any) => item.deletedAt.isNull())
+        .first();
+
+    if (!post) {
+      throw new NotFoundException('Post not found');
+    }
+
+    const seriesId = Number(post.seriesId);
+
+    // 3. Fetch Series posts if this post belongs to a Series
+    const seriesPosts =
+      Number.isInteger(seriesId) && seriesId > 0
+        ? await this.prisma.client.orm.public.Post
+          .where({ seriesId })
+          .where((item: any) => item.deletedAt.isNull())
+          .all()
+        : [];
+
+    const posts = [post, ...seriesPosts];
+
+    const postIds = [
+      ...new Set(posts.map((item: any) => Number(item.id))),
+    ];
+
+    const userIds = [
+      ...new Set(posts.map((item: any) => Number(item.userId))),
+    ];
+
+    // 4. Fetch users and profiles
+    const users = await this.prisma.client.orm.public.User
+      .where((item: any) => item.id.in(userIds))
+      .all();
+
+    const profiles = await this.prisma.client.orm.public.UserProfile
+      .where((item: any) => item.userId.in(userIds))
+      .all();
+
+    // 5. Fetch media
+    const media = await this.prisma.client.orm.public.PostMedia
+      .where((item: any) => item.postId.in(postIds))
+      .orderBy([
+        (item: any) => item.position.asc(),
+        (item: any) => item.sequence.asc(),
+      ])
+      .all();
+
+    // 6. Fetch skills
+    const postSkills = await this.prisma.client.orm.public.PostSkill
+      .where((item: any) => item.postId.in(postIds))
+      .all();
+
+    const skillIds = [
+      ...new Set(postSkills.map((item: any) => Number(item.skillId))),
+    ];
+
+    const skills = skillIds.length
+      ? await this.prisma.client.orm.public.Skill
+        .where((item: any) => item.id.in(skillIds))
+        .all()
+      : [];
+
+    // 7. Fetch reactions and learning records
+    const reactions = await this.prisma.client.orm.public.PostReaction
+      .where((item: any) => item.postId.in(postIds))
+      .all();
+
+    const learningRecords = await this.prisma.client.orm.public.PostLearning
+      .where((item: any) => item.postId.in(postIds))
+      .all();
+
+    // 8. Build post response using the existing Feed structure
+    const buildPostFeedItem = (currentPost: any) => {
+      const currentPostId = Number(currentPost.id);
+
+      return {
+        ...currentPost,
+
+        user: {
+          name:
+            users.find(
+              (item: any) =>
+                Number(item.id) === Number(currentPost.userId),
+            )?.name ?? null,
+
+          avatarUrl:
+            profiles.find(
+              (item: any) =>
+                Number(item.userId) === Number(currentPost.userId),
+            )?.avatarUrl ?? null,
+        },
+
+        media: media.filter(
+          (item: any) =>
+            Number(item.postId) === currentPostId,
+        ),
+
+        skills: postSkills
+          .filter(
+            (item: any) =>
+              Number(item.postId) === currentPostId,
+          )
+          .map((item: any) => {
+            const skill = skills.find(
+              (s: any) =>
+                Number(s.id) === Number(item.skillId),
+            );
+
+            return skill
+              ? {
+                skillId: Number(skill.id),
+                skillName: String(skill.name),
+              }
+              : null;
+          })
+          .filter(Boolean),
+
+        reactionCounts: {
+          APPRECIATE: reactions.filter(
+            (item: any) =>
+              Number(item.postId) === currentPostId &&
+              item.reactionType === 'APPRECIATE',
+          ).length,
+
+          HELPFUL: reactions.filter(
+            (item: any) =>
+              Number(item.postId) === currentPostId &&
+              item.reactionType === 'HELPFUL',
+          ).length,
+        },
+
+        learningCount: learningRecords.filter(
+          (item: any) =>
+            Number(item.postId) === currentPostId,
+        ).length,
+
+        isLearned: learningRecords.some(
+          (item: any) =>
+            Number(item.postId) === currentPostId &&
+            Number(item.userId) === userId,
+        ),
+      };
+    };
+
+    const feedItem = buildPostFeedItem(post);
+
+    // 9. Attach Series details when applicable
+    if (Number.isInteger(seriesId) && seriesId > 0) {
+      const series = await this.prisma.client.orm.public.Series
+        .where({ id: seriesId })
+        .where((item: any) => item.deletedAt.isNull())
+        .first();
+
+      return {
+        success: true,
+        data: {
+          ...feedItem,
+
+          series: series
+            ? {
+              id: Number(series.id),
+              name: series.name,
+              description: series.description,
+              coverImage: series.coverImage,
+            }
+            : null,
+
+          seriesPosts: seriesPosts.map(
+            (item: any) => buildPostFeedItem(item),
+          ),
+
+          totalSeriesPosts: seriesPosts.length,
+        },
+      };
+    }
+
+    return {
+      success: true,
+      data: feedItem,
+    };
+  }
+
 
 
   // =====================================

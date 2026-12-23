@@ -7,19 +7,23 @@ import {
   Logger,
 } from '@nestjs/common';
 
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+
 import { Observable } from 'rxjs';
 
 import { Request, Response } from 'express';
 
-import { ApiLogsService } from '../../api-logs.service';
+import { ApiLogJob } from '../../api-logs.processor';
 
 @Injectable()
 export class ApiLoggingInterceptor implements NestInterceptor {
   private readonly logger = new Logger(ApiLoggingInterceptor.name);
 
   constructor(
-    private readonly apiLogsService: ApiLogsService,
-  ) {}
+    @InjectQueue('api-logs')
+    private readonly apiLogsQueue: Queue,
+  ) { }
 
   intercept(
     context: ExecutionContext,
@@ -54,7 +58,7 @@ export class ApiLoggingInterceptor implements NestInterceptor {
 
       const executionTime = Date.now() - startTime;
 
-      const logData = {
+      const logData: ApiLogJob = {
         userId,
         method,
         endpoint,
@@ -62,7 +66,6 @@ export class ApiLoggingInterceptor implements NestInterceptor {
         executionTime,
       };
 
-      // Existing terminal API logging
       this.logger.log(
         JSON.stringify({
           time: currentTime,
@@ -71,36 +74,44 @@ export class ApiLoggingInterceptor implements NestInterceptor {
       );
 
       try {
-        // Existing database logging method - KEEP
-        await this.apiLogsService.createLog(logData);
+        // Add API log job to BullMQ queue
+        const job = await this.apiLogsQueue.add(
+          'create-api-log',
+          logData,
+          {
+            attempts: 3,
+            backoff: {
+              type: 'exponential',
+              delay: 1000,
+            },
+            removeOnComplete: 1000,
+            removeOnFail: false,
+          },
+        );
 
         this.logger.log(
-          `API LOG SAVED: ${method} ${endpoint} (${executionTime}ms)`,
+          `API LOG JOB ADDED: ${job.id} | ${method} ${endpoint}`,
         );
 
       } catch (error) {
         this.logger.error(
-          `Failed to save API log: ${method} ${endpoint}`,
+          `Failed to add API log job: ${method} ${endpoint}`,
           error instanceof Error ? error.stack : String(error),
         );
       }
     };
 
-    // Existing API response behaviour remains unchanged.
-    const logOnResponseFinish = () => {
+    response.once('finish', () => {
       void saveLog(response.statusCode);
-    };
+    });
 
-    const logOnResponseClose = () => {
+    response.once('close', () => {
       if (!logSaved) {
         void saveLog(
           response.writableFinished ? response.statusCode : 499,
         );
       }
-    };
-
-    response.once('finish', logOnResponseFinish);
-    response.once('close', logOnResponseClose);
+    });
 
     return next.handle();
   }
