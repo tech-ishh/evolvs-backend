@@ -877,4 +877,129 @@ export class AdminService {
         };
 
     }
+
+    // Admin - Get Total Active Users Count
+    async getActiveUsersCount() {
+        // Fetch all users
+        const users = await this.prisma.client.orm.public.User
+            .where({})
+            .all();
+
+        const totalUsers = users.length;
+
+        if (totalUsers === 0) {
+            return {
+                success: true,
+                message: 'Active users count fetched successfully',
+                data: {
+                    totalUsers: 0,
+                    activeUsers: 0,
+                },
+            };
+        }
+
+        // Fetch all login sessions
+        const loginSessions = await this.prisma.client.orm.public.UserLoginSession
+            .where({})
+            .orderBy((session) => session.loggedInAt.desc())
+            .all();
+
+        // Get latest session for each user
+        const latestSessions = new Map<number, any>();
+
+        for (const session of loginSessions) {
+            const userId = Number(session.userId);
+
+            if (!latestSessions.has(userId)) {
+                latestSessions.set(userId, session);
+            }
+        }
+
+        // Count users whose latest session is ACTIVE
+        const activeUsers = users.filter((user) => {
+            const latestSession = latestSessions.get(Number(user.id));
+
+            return latestSession?.status === 'ACTIVE';
+        }).length;
+
+        return {
+            success: true,
+            message: 'Active users count fetched successfully',
+            data: {
+                totalUsers,
+                activeUsers,
+            },
+        };
+    }
+
+
+    // =====================================
+    // ADMIN - CONNECTION REQUEST COUNTS
+    // =====================================
+
+    async getConnectionRequestCounts(days: number) {
+
+        // 1. Validate selected days
+        if (!Number.isInteger(days) || days < 1) {
+            throw new BadRequestException(
+                'Days must be a positive integer',
+            );
+        }
+
+        // 2. Fetch all connection requests
+        const connections =
+            await this.prisma.client.orm.public.Connection
+                .where({})
+                .all();
+
+        // 3. Current timestamp
+        const now = Date.now();
+
+        // 4. Calculate selected period start date
+        const startTime =
+            now - days * 24 * 60 * 60 * 1000;
+
+        // 5. Convert Date / Temporal / String to timestamp
+        const getTimestamp = (value: any): number => {
+
+            if (!value) {
+                return NaN;
+            }
+
+            if (value instanceof Date) {
+                return value.getTime();
+            }
+
+            if (typeof value.epochMilliseconds === 'number') {
+                return value.epochMilliseconds;
+            }
+
+            return Date.parse(value.toString());
+        };
+
+        // 6. Count requests created within selected days
+        const count = connections.filter((connection) => {
+
+            const createdAt = getTimestamp(connection.createdAt);
+
+            return (
+                createdAt >= startTime &&
+                createdAt <= now
+            );
+
+        }).length;
+
+        // 7. Return response
+        return {
+            success: true,
+            message: 'Connection request count fetched successfully',
+
+            data: {
+                days,
+                count,
+                totalRequests: connections.length,
+            },
+        };
+    }
+
 }

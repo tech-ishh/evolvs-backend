@@ -8,11 +8,13 @@ import {
 } from '@nestjs/common';
 
 import { AdminService } from './admin.service';
+import { AdminGateway } from './admin.gateway';
 
 @Controller('admin')
 export class AdminController {
     constructor(
         private readonly adminService: AdminService,
+        private readonly adminGateway: AdminGateway,
     ) { }
 
     // Admin Login API
@@ -30,13 +32,27 @@ export class AdminController {
     // Admin Dashboard Summary API
     @Get('dashboard/summary')
     async getDashboardSummary() {
-        return this.adminService.getDashboardSummary();
+        const response = await this.adminService.getDashboardSummary();
+
+        this.adminGateway.emitAdminResponse(
+            'ADMIN_DASHBOARD_SUMMARY',
+            response,
+        );
+
+        return response;
     }
 
     // Admin - Reaction Summary API
     @Get('dashboard/reaction-summary')
     async getReactionSummary() {
-        return this.adminService.getReactionSummary();
+        const response = await this.adminService.getReactionSummary();
+
+        this.adminGateway.emitAdminResponse(
+            'ADMIN_REACTION_SUMMARY',
+            response,
+        );
+
+        return response;
     }
 
 
@@ -46,10 +62,17 @@ export class AdminController {
         @Query('page') page?: string,
         @Query('limit') limit?: string,
     ) {
-        return this.adminService.getAllUsers(
+        const response = await this.adminService.getAllUsers(
             page ? Number(page) : 1,
             limit ? Number(limit) : 100,
         );
+
+        this.adminGateway.emitAdminResponse(
+            'ADMIN_USERS_RESPONSE',
+            response,
+        );
+
+        return response;
     }
 
 
@@ -59,34 +82,69 @@ export class AdminController {
         @Query('page') page?: string,
         @Query('limit') limit?: string,
     ) {
-        return this.adminService.getAllPosts(
+        const response = await this.adminService.getAllPosts(
             page ? Number(page) : 1,
             limit ? Number(limit) : 100,
         );
+
+        this.adminGateway.emitAdminResponse(
+            'ADMIN_POSTS_RESPONSE',
+            response,
+        );
+
+        return response;
     }
 
     // Admin - Skill Post Summary API
     @Get('dashboard/skill-post-summary')
     async getSkillPostSummary() {
-        return this.adminService.getSkillPostSummary();
+        const response = await this.adminService.getSkillPostSummary();
+
+        this.adminGateway.emitAdminResponse(
+            'ADMIN_SKILL_POST_SUMMARY',
+            response,
+        );
+
+        return response;
     }
 
     // Admin - Identity Wise User Summary API
     @Get('dashboard/identity-user-summary')
     async getIdentityUserSummary() {
-        return this.adminService.getIdentityUserSummary();
+        const response = await this.adminService.getIdentityUserSummary();
+
+        this.adminGateway.emitAdminResponse(
+            'ADMIN_IDENTITY_USER_SUMMARY',
+            response,
+        );
+
+        return response;
     }
 
     // Admin - Latest 5 Registered Users API
     @Get('users/latest')
     async getLatestUsers() {
-        return this.adminService.getLatestUsers();
+        const response = await this.adminService.getLatestUsers();
+
+        this.adminGateway.emitAdminResponse(
+            'ADMIN_LATEST_USERS',
+            response,
+        );
+
+        return response;
     }
 
     // Admin - Latest 5 Created Posts API
     @Get('posts/latest')
     async getLatestPosts() {
-        return this.adminService.getLatestPosts();
+        const response = await this.adminService.getLatestPosts();
+
+        this.adminGateway.emitAdminResponse(
+            'ADMIN_LATEST_POSTS',
+            response,
+        );
+
+        return response;
     }
 
     // admin.controller.ts
@@ -95,13 +153,58 @@ export class AdminController {
 
     @Get('notifications/errors')
     async getErrorNotifications() {
-        return this.adminService.getErrorNotifications();
+        const response = await this.adminService.getErrorNotifications();
+
+        this.adminGateway.emitAdminResponse(
+            'ADMIN_ERROR_NOTIFICATIONS',
+            response,
+        );
+
+        return response;
     }
 
     // Admin - Overall Performance Overview API
     @Get('dashboard/performance-overview')
     async getPerformanceOverview() {
-        return this.adminService.getPerformanceOverview();
+        const response = await this.adminService.getPerformanceOverview();
+
+        this.adminGateway.emitAdminResponse(
+            'ADMIN_PERFORMANCE_OVERVIEW',
+            response,
+        );
+
+        return response;
     }
+
+    @Get('dashboard/active-users-count')
+    async getActiveUsersCount() {
+        const response = await this.adminService.getActiveUsersCount();
+
+        this.adminGateway.emitAdminResponse(
+            'ADMIN_ACTIVE_USERS_COUNT',
+            response,
+        );
+
+        return response;
+    }
+
+
+    @Get('dashboard/connection-request-counts')
+    async getConnectionRequestCounts(
+        @Query('days') days: string,
+    ) {
+        const response =
+            await this.adminService.getConnectionRequestCounts(
+                Number(days),
+            );
+
+        this.adminGateway.emitAdminResponse(
+            'ADMIN_CONNECTION_REQUEST_COUNTS',
+            response,
+        );
+
+        return response;
+    }
+
 
 }
