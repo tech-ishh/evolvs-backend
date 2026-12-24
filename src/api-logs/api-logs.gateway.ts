@@ -20,6 +20,7 @@ export interface ApiLogPayload {
 
 
 @WebSocketGateway({
+    namespace: '/admin-logs',
     cors: {
         origin: true,
         credentials: true,
