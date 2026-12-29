@@ -396,9 +396,9 @@ export class PostsService {
       );
     }
 
-    if (file.size > 50 * 1024 * 1024) {
+    if (file.size > 100 * 1024 * 1024) {
       throw new BadRequestException(
-        'Video size must not exceed 50 MB',
+        'Video size must not exceed 100 MB',
       );
     }
   }

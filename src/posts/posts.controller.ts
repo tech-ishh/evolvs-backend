@@ -113,7 +113,7 @@ export class PostsController {
         FileInterceptor('video', {
             storage: memoryStorage(),
             limits: {
-                fileSize: 50 * 1024 * 1024,
+                fileSize: 100 * 1024 * 1024,
             },
         }),
     )
